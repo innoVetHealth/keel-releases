@@ -1,10 +1,12 @@
 #!/bin/bash
-# A Claude Code cloud environment's setup script, printed by keel cloud-setup. It installs
-# bubblewrap and socat, writes keel's hooks, allow rules (read-only inspection included) and
-# autoMode text; each session start checks for a newer keel release and downloads it with curl.
+# A Claude Code cloud environment's setup script, printed by keel cloud-setup. It writes keel's
+# hooks, allow rules (read-only inspection included) and autoMode text; each session start
+# checks for a newer keel release and downloads it with curl.
+# Not installed here on purpose: bubblewrap and socat. With them, keel init turns Claude Code's
+# sandbox on, and inside it keel can't write its knowledge worktree, so no mission loads or
+# records anything (innoVetHealth/keel#962). Put keel cloud-setup's two apt-get lines back
+# only once #962 is fixed and released.
 set -euo pipefail
-DEBIAN_FRONTEND=noninteractive apt-get update || echo "keel cloud-setup: apt-get update failed" >&2
-DEBIAN_FRONTEND=noninteractive apt-get install -y bubblewrap socat || echo "keel cloud-setup: apt-get could not install bubblewrap and socat" >&2
 mkdir -p /root/.local/bin /root/.claude
 cat > /root/.local/bin/keel-cloud-hook <<'KEEL_CLOUD_HOOK'
 #!/bin/sh
