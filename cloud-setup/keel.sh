@@ -3,6 +3,8 @@
 # bubblewrap and socat, writes keel's hooks, allow rules (read-only inspection included) and
 # autoMode text; each session start checks for a newer keel release and downloads it with curl.
 set -euo pipefail
+DEBIAN_FRONTEND=noninteractive apt-get update || echo "keel cloud-setup: apt-get update failed" >&2
+DEBIAN_FRONTEND=noninteractive apt-get install -y bubblewrap socat || echo "keel cloud-setup: apt-get could not install bubblewrap and socat" >&2
 mkdir -p /root/.local/bin /root/.claude
 cat > /root/.local/bin/keel-cloud-hook <<'KEEL_CLOUD_HOOK'
 #!/bin/sh
