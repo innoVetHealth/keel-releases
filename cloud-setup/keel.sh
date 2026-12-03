@@ -3,9 +3,8 @@
 # hooks, allow rules (read-only inspection included) and autoMode text; each session start
 # checks for a newer keel release and downloads it with curl.
 # Not installed here on purpose: bubblewrap and socat. With them, keel init turns Claude Code's
-# sandbox on, and inside it keel can't write its knowledge worktree, so no mission loads or
-# records anything (innoVetHealth/keel#962). Put keel cloud-setup's two apt-get lines back
-# only once #962 is fixed and released.
+# sandbox on, which cost more failed and held calls than it caught. The sandbox stays off in
+# this environment by choice, though #962 made keel work inside it.
 set -euo pipefail
 mkdir -p /root/.local/bin /root/.claude
 cat > /root/.local/bin/keel-cloud-hook <<'KEEL_CLOUD_HOOK'
