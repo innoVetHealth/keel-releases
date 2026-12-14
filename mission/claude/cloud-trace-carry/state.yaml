@@ -96,14 +96,9 @@ mission:
             - cloud-setup/trace_test.sh
           checks:
             - run: bash -n cloud-setup/keel.sh && bash -n cloud-setup/trace_test.sh
-              passed: aaea7c4ca3cee9a377b1f3fe0377915ad4f24b3e94a5c11e098023365b6c1f69
+              passed: 7ffe67b488f81fd1297079c8900aeb6289a32d18b73af3c56c341d8446348c6b
           approved: 0e52da5489d782d4735056d6135e7f005205116c5c54a8189f08f57593a4e999
-          passes: false
-          briefed:
-            tree: c91a0b92794aef70f3f8de44206460b58753b9f9
-            at: "2026-12-14T14:02:05Z"
-            commit: d9d72b5e4203a30b03b5c14725206aff742ce345
-            agent: keel-application
+          passes: true
         - name: no em-dash and no workflow change
           scenario: Given the mission's diff against origin/main, When it is checked, Then no file under cloud-setup holds an em-dash and nothing under .github/workflows changed
           phase: check

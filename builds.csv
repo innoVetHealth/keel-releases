@@ -1,3 +1,4 @@
 when,branch,task,agents,tokens,minutes,changed,in_touches,outside_touches,calls_before_first_edit
 2026-12-14T14:00:06Z,claude/cloud-trace-carry,trace carry section and hooks,1,2060405,6.2,2,2,0,7
 2026-12-14T14:02:05Z,claude/cloud-trace-carry,README documents the trace carry,1,659903,0.5,1,1,0,3
+2026-12-14T14:02:05Z,claude/cloud-trace-carry,shell syntax lint,0,,,0,0,0,

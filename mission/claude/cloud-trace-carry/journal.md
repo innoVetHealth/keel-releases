@@ -39,3 +39,4 @@
 - 2026-12-14 13:53 keel decide recorded a decision for session b2811baa-5aa2-51ab-b76b-17ce583b38e7
 - 2026-12-14 14:00 done trace carry section and hooks passed
 - 2026-12-14 14:02 done README documents the trace carry passed
+- 2026-12-14 14:02 done shell syntax lint passed
