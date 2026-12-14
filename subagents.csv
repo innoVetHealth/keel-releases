@@ -1,0 +1,3 @@
+when,branch,goal,session,agent_id,agent_type,description,tool_use_id,parent_agent_id,model,effort,input,cache_write,cache_read,output,started,last,outcome
+2026-12-14T14:06:56Z,claude/cloud-trace-carry,7527b567,b2811baa-5aa2-51ab-b76b-17ce583b38e7,a49757efed4039b20,keel-application,Build trace carry section,toolu_01LgFCi1SpFE5URLS6YAGhz4,,claude-opus-5-5,medium,43,135799,2425436,38886,2026-12-14T13:53:54Z,2026-12-14T14:00:58Z,ended
+2026-12-14T14:06:56Z,claude/cloud-trace-carry,7527b567,b2811baa-5aa2-51ab-b76b-17ce583b38e7,abe606d7356ecd94b,keel-application,Build README section,toolu_01YCgiVC9Jz71GCzR5DUez6r,,claude-sonnet-5-5,medium,16,30074,626704,3109,2026-12-14T14:01:23Z,2026-12-14T14:01:53Z,ended

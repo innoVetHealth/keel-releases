@@ -110,5 +110,5 @@ mission:
           approved: 22749c9af499dc63345bf196be2c1414e47ecee7196b16e8c72bfd1cf87cd207
           passes: false
 work_type: application
-phase: build
+phase: check
 signer: 137f0c8c2be6
