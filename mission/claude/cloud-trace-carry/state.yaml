@@ -85,6 +85,11 @@ mission:
             - run: grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md
           approved: f136bec188d3c38c33db1d02790e6b2beb9ca7aa56995bf8e0f99527574b928f
           passes: false
+          briefed:
+            tree: 92f303f1446bb9b2b53d6105b418d65d89900ccf
+            at: "2026-12-14T14:01:19Z"
+            commit: ff4b6bdd22e2a2330bdae52dad64120ae3ea7b38
+            agent: keel-application
         - name: shell syntax lint
           scenario: Given keel.sh and trace_test.sh, When bash parses them without running them, Then neither has a syntax error (shellcheck is not installed here and installing it is outside the mission)
           phase: build
