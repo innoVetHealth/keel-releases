@@ -5,6 +5,14 @@ mission:
     reviewed_at: 9d001bc83507fadb988f22c4f28f10dfe2c13ac2
     reviewed_base: 6e82da903184005fe84029945ae6efa80bc41437
     reviewed_through: inputs, failures, callers, docs, legibility
+    briefed:
+        tree: 9d001bc83507fadb988f22c4f28f10dfe2c13ac2
+        read: 9d001bc83507fadb988f22c4f28f10dfe2c13ac2
+        base: 6e82da903184005fe84029945ae6efa80bc41437
+        lenses: inputs, failures, callers, docs, legibility
+        at: "2026-12-14T14:20:03Z"
+        reviewers:
+            - goal fidelity, inputs, failures, callers, docs, legibility, wording and tests
     seen:
         tree: 2065669fffadfe76f0db9c6abb5ac3de177598e0
         read: 2065669fffadfe76f0db9c6abb5ac3de177598e0
