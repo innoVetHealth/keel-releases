@@ -39,14 +39,19 @@ rm -f "$idx"
 commit=$(git -C "$r" commit-tree "$tree" ${tip:+-p "$tip"} -m "batch $name")
 git -C "$r" update-ref "$br" "$commit" "$tip"
 SH
-# gh: logs each call; release view prints $FAKE_TAG, release download copies $FAKE_RELEASE into -D.
+# gh: logs each call and answers only the REST calls the hook makes (the cloud proxy refuses GraphQL,
+# which gh release view and download use): the latest tag, the tag's assets, and an asset's bytes.
 cat > "$T/fakes/gh" <<'SH'
 #!/bin/bash
 echo "gh $*" >> "$FAKE_STATE/gh.calls"
 [ -z "${FAKE_GH_FAIL:-}" ] || { echo "gh: could not connect" >&2; exit 1; }
-case "$1 $2" in
-  "release view") echo "$FAKE_TAG" ;;
-  "release download") dir=.; while [ $# -gt 0 ]; do [ "$1" != -D ] || dir=$2; shift; done; cp "$FAKE_RELEASE"/* "$dir"/ ;;
+[ "$1" = api ] || exit 1
+shift; [ "$1" != -H ] || shift 2
+case "$1" in
+  repos/innoVetHealth/mission-control/releases/latest) echo "$FAKE_TAG" ;;
+  repos/innoVetHealth/mission-control/releases/tags/"$FAKE_TAG") echo "11 mission-control-linux-amd64"; echo "12 SHA256SUMS.txt" ;;
+  repos/innoVetHealth/mission-control/releases/assets/11) cat "$FAKE_RELEASE/mission-control-linux-amd64" ;;
+  repos/innoVetHealth/mission-control/releases/assets/12) cat "$FAKE_RELEASE/SHA256SUMS.txt" ;;
   *) exit 1 ;;
 esac
 SH
@@ -92,7 +97,7 @@ make_repo innoVetHealth ivss
 origin_batches() { # origin_batches <owner/name>: the batch files on origin's mission-control/traces
   git -C "$T/origins/$1.git" ls-tree --name-only "$BR:batches" 2>/dev/null | tr '\n' ' '
 }
-gh_downloads() { grep -c 'release download' "$FAKE_STATE/gh.calls" 2>/dev/null; }
+gh_downloads() { grep -c 'releases/assets/11' "$FAKE_STATE/gh.calls" 2>/dev/null; }
 
 # --- keel.sh's section, run twice ---
 section=$T/section.sh
@@ -117,8 +122,9 @@ for event, cmd, timeout in (("SessionStart", "start", 120), ("Stop", "carry", 12
 if not any(h["command"] == "keel hook session-start" for g in s["hooks"]["SessionStart"] for h in g["hooks"]): bad.append("keel hook lost")
 allow = s["permissions"]["allow"]
 for r in ("Bash(git push origin mission-control/traces)", "Bash(git push -u origin mission-control/traces)",
-          "Bash(git -C * push origin mission-control/traces)", "Bash(ls)"):
+          "Bash(ls)"):
     if allow.count(r) != 1: bad.append(r)
+if any(r.startswith("Bash(git -C *") for r in allow): bad.append("wildcard git -C rule")
 for k in ("allow", "environment"):
     notes = [n for n in s["autoMode"][k] if "mission-control/traces" in n]
     if len(notes) != 1 or s["autoMode"][k][0] != "$defaults": bad.append(f"autoMode {k}")
@@ -152,7 +158,7 @@ make_release v0.2.0 good
 out=$("$HOOK" start </dev/null)
 check "start prints nothing to the session" test -z "$out"
 check "start downloads the latest release from innoVetHealth/mission-control" \
-  grep -q 'release download v0.2.0 -R innoVetHealth/mission-control' "$FAKE_STATE/gh.calls"
+  grep -q 'api -H Accept: application/octet-stream repos/innoVetHealth/mission-control/releases/assets/11' "$FAKE_STATE/gh.calls"
 check "start installs the binary that matches SHA256SUMS.txt" cmp -s "$MC" "$FAKE_RELEASE/mission-control-linux-amd64"
 check "start lists only the innoVetHealth keel and mission-control clones, with --trace --capture" \
   test "$(grep 'project add' "$FAKE_STATE/mc.calls" | sort | tr '\n' '|')" \

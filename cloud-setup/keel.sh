@@ -127,16 +127,21 @@ repos() {
 
 # install_latest installs the latest release's linux binary to $MC, only when SHA256SUMS.txt
 # says it is OK, and skips the download when `mission-control version` already names that tag.
+# It uses gh api (REST) only: the cloud proxy refuses GraphQL, which gh release download uses.
 install_latest() {
-  local tag have tmp
-  tag=$(timeout 60 gh release view -R "$RELEASES" --json tagName -q .tagName) && [ -n "$tag" ] ||
+  local tag have tmp assets id n
+  tag=$(timeout 60 gh api "repos/$RELEASES/releases/latest" --jq .tag_name) && [ -n "$tag" ] ||
     { log "start: gh could not read the latest $RELEASES release; mission-control not installed or updated"; return; }
   if [ -x "$MC" ]; then
     have=$("$MC" version 2>/dev/null | awk '{print $2}')
     if [ "$have" = "$tag" ] || [ "v$have" = "$tag" ]; then log "start: mission-control $tag already installed"; return; fi
   fi
   tmp=$(mktemp -d) || return
-  if timeout 90 gh release download "$tag" -R "$RELEASES" -p "$ASSET" -p SHA256SUMS.txt -D "$tmp" &&
+  if assets=$(timeout 60 gh api "repos/$RELEASES/releases/tags/$tag" --jq '.assets[] | "\(.id) \(.name)"') &&
+    for n in "$ASSET" SHA256SUMS.txt; do
+      id=$(awk -v n="$n" '$2 == n {print $1}' <<<"$assets") && [ -n "$id" ] &&
+        timeout 90 gh api -H "Accept: application/octet-stream" "repos/$RELEASES/releases/assets/$id" > "$tmp/$n" || exit 1
+    done &&
     (cd "$tmp" && sha256sum -c --ignore-missing SHA256SUMS.txt) | grep -qx "$ASSET: OK" &&
     install -m 755 "$tmp/$ASSET" "$MC"; then
     log "start: installed mission-control $tag at $MC"
@@ -239,12 +244,12 @@ for event, arg, timeout in (("SessionStart", "start", 120), ("Stop", "carry", 12
     if not mine:
         groups.append({"hooks": [{"type": "command", "command": cmd, "timeout": timeout}]})
 allow = s.setdefault("permissions", {}).setdefault("allow", [])
-for r in ("Bash(git push origin mission-control/traces)", "Bash(git push -u origin mission-control/traces)",
-          "Bash(git -C * push origin mission-control/traces)"):
+# No `git -C * push` rule: a wildcard before the subcommand would also let options such as -c through.
+for r in ("Bash(git push origin mission-control/traces)", "Bash(git push -u origin mission-control/traces)"):
     if r not in allow:
         allow.append(r)
-note = ("Pushing mission control's trace branch with exactly `git push origin mission-control/traces`,"
-        " `git push -u origin mission-control/traces` or `git -C <repo> push origin mission-control/traces`"
+note = ("Pushing mission control's trace branch with exactly `git push origin mission-control/traces` or"
+        " `git push -u origin mission-control/traces`"
         " is part of the cloud trace carry the user set up for this environment; it is routine, not an unrequested action.")
 for k in ("allow", "environment"):
     lst = s.setdefault("autoMode", {}).setdefault(k, ["$defaults"])
