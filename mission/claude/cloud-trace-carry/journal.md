@@ -13,3 +13,4 @@
 - 2026-12-14 13:51 risk add "Two carries overlap (Stop then SessionEnd) or another clone pushed mission-control/traces first, so the push is rejected and batches stay only in the container" about failures: task "trace carry section and hooks"
 - 2026-12-14 13:51 risk add "A hook exits 2 on Stop, which would send Claude back to work in a loop, or any step fails under set -e and stops the rest of keel.sh" about failures: task "trace carry section and hooks"
 - 2026-12-14 13:51 risk add "keel.sh's settings edit clobbers keel cloud-setup's hooks or the surveyor/inputs rules, or adds duplicate hooks when run twice" about callers: task "trace carry section and hooks"
+- 2026-12-14 13:51 risk add "README still says keel.sh holds only installs, and omits the new hooks, the on-switch and the binary's access limit" about docs: task "README documents the trace carry"
