@@ -89,6 +89,9 @@ make_repo() { # make_repo <owner> <name>
   git clone -q "$o" "$T/checkouts/$2" 2>/dev/null
   git -C "$T/checkouts/$2" commit -q --allow-empty -m init
   git -C "$T/checkouts/$2" push -q origin HEAD
+  # Like a cloud session's shallow single-branch clone: git push updates no origin/mission-control/traces.
+  local b; b=$(git -C "$T/checkouts/$2" symbolic-ref --short HEAD)
+  git -C "$T/checkouts/$2" config remote.origin.fetch "+refs/heads/$b:refs/remotes/origin/$b"
 }
 make_repo innoVetHealth keel
 make_repo innoVetHealth mission-control
@@ -182,6 +185,8 @@ check "carry pushes keel's batch to origin" test "$(origin_batches innoVetHealth
 check "carry pushes mission-control's batch to origin" test "$(origin_batches innoVetHealth/mission-control)" = "a.json "
 check "carry pushes nothing for the non-innoVetHealth surveyor" test -z "$(origin_batches someone-else/surveyor)"
 check "carry pushes nothing for ivss" test -z "$(origin_batches innoVetHealth/ivss)"
+check "carry records the pushed tip as origin's, so the next carry pushes nothing" \
+  test "$(git -C "$T/checkouts/keel" rev-parse "refs/remotes/origin/$BR")" = "$(git -C "$T/checkouts/keel" rev-parse "refs/heads/$BR")"
 
 other=$T/other-keel
 git clone -q "$T/origins/innoVetHealth/keel.git" "$other" 2>/dev/null

@@ -194,7 +194,10 @@ push() {
   here=$(git -C "$r" rev-parse -q --verify "refs/heads/$BR") || return 0
   there=$(git -C "$r" rev-parse -q --verify "refs/remotes/origin/$BR")
   [ "$here" != "$there" ] || return 0
-  timeout 60 git -C "$r" push -q origin "$BR" && log "carry: pushed $BR from $r"
+  # A single-branch clone's push leaves origin/$BR stale; record the pushed tip so the next carry
+  # (and mission-control's unpushed count) sees origin up to date.
+  timeout 60 git -C "$r" push -q origin "$BR" && git -C "$r" update-ref "refs/remotes/origin/$BR" "$here" &&
+    log "carry: pushed $BR from $r"
 }
 
 carry() {
