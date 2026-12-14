@@ -1,0 +1,4 @@
+- 2026-12-14 13:45 set goal: Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge
+- 2026-12-14 13:45 branch claude/cloud-trace-carry from main at 6e82da9
+- 2026-12-14 13:45 keel's own files stay uncommitted on claude/cloud-trace-carry: commit .claude/settings.json, .github/hooks/keel.json, .github/workflows/keel-merge-claims.yml where you want them
+- 2026-12-14 13:45 started empty: no mission has shipped
