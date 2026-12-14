@@ -7,6 +7,17 @@ mission:
     proposed:
         work_type: application
         model_ceiling: opus
-    tasks: []
+    tasks:
+        - name: trace carry section and hooks
+          scenario: Given a checkouts folder holding keel, mission-control and surveyor clones (one with a non-innoVetHealth origin) plus an ivss repo, a fake gh and a fake mission-control on PATH, and a settings file, When trace_test.sh runs keel.sh's trace section and then the hook it writes (start, then carry), Then the settings file gains MISSION_CONTROL_TRACE_CARRY=on, SessionStart, Stop and SessionEnd hooks and the push allow rules once each even after two runs; start installs the binary only when it matches SHA256SUMS.txt and lists with --trace --capture only the innoVetHealth keel, mission-control and surveyor clones; carry pushes mission-control/traces to origin and, when another clone pushed first, replays its batch files onto origin's tip so origin keeps both; with CLAUDE_CODE_REMOTE unset or a failing gh every step does nothing and exits 0
+          phase: build
+          model: opus
+          goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
+          touches:
+            - cloud-setup/keel.sh
+            - cloud-setup/trace_test.sh
+          checks:
+            - run: bash cloud-setup/trace_test.sh
+          passes: false
 work_type: ""
 phase: design
