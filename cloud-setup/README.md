@@ -44,7 +44,7 @@ Rules for the scripts:
 `keel.sh` also sets up the carry of session traces to mission-control. It traces the `innoVetHealth` clones of keel, mission-control and surveyor, and no others; a clone whose origin is another owner is skipped.
 
 - **Where it lands:** each traced repo's origin branch `mission-control/traces`, as `batches/*.json`. Until mission-control's masked-text release is tagged, batches hold metadata only, not text.
-- **The binary:** a `SessionStart` hook installs the latest mission-control release with the session's own `gh`, checked against `SHA256SUMS.txt`. `keel.sh` can't do it, because mission-control is private and the setup script runs with no GitHub credentials.
+- **The binary:** a `SessionStart` hook installs mission-control, checked against `SHA256SUMS.txt`. It first takes the newest public `mission-control-vX.Y.Z` release on this repo, which mission-control's release job publishes and never marks latest, so keel's build stays the stub's `releases/latest`. It finds the tag with `git ls-remote` and downloads with `curl` from github.com, with no GitHub credentials. When that finds no release or a download or the check fails, it falls back to the latest release of the private innoVetHealth/mission-control with the session's own `gh`. The hook does it at session start rather than `keel.sh` at container build, so an installed binary moves to a new release without a stub change.
 - **The on-switch:** `MISSION_CONTROL_TRACE_CARRY=on`, which `keel.sh` writes into `settings.json`'s `env`, where hooks inherit it. `mission-control carry` writes nothing without it and `CLAUDE_CODE_REMOTE=true`, so the carry is off without that `env` entry. To turn it off for good, delete the entry (or the section) from `keel.sh` and do step 2; deleting it from a running container's `settings.json` lasts only for that container. The hook script itself checks only `CLAUDE_CODE_REMOTE=true`.
 - **When it runs:** `carry` runs at each `Stop` and at `SessionEnd`, and pushes a branch only when it differs from origin's copy. `Stop` is the reliable point, since a container can be reclaimed without `SessionEnd`. A rejected push is fetched, replayed and retried once.
 - **Push permission:** `keel.sh` adds allow rules for pushing `mission-control/traces` and no other branch.
@@ -53,8 +53,9 @@ To turn it on, merge a change to `keel.sh` and do step 2 above. No environment v
 
 Known limits:
 
-- The binary installs only in sessions with mission-control attached, because `gh` reaches a private repo only then. Elsewhere the carry is off, and the log says so.
+- Until a `mission-control-v*` release is published here (v0.2.0 is the first), the binary installs only in sessions with mission-control attached, because `gh` reaches the private repo only then. Elsewhere the carry is off, and the log says so.
+- A public release whose download or check fails sends the hook to the `gh` fallback, which may install an older release where mission-control is attached, or none elsewhere; the next session start tries again.
 - mission-control traces a session only when its working directory is a listed clone (it matches the transcript's cwd exactly). A session started above the clones runs the hook, but its traces are not carried.
-- The hook downloads with `gh api` (REST): the cloud proxy refuses GraphQL, which `gh release download` uses.
+- The `gh` fallback downloads with `gh api` (REST): the cloud proxy refuses GraphQL, which `gh release download` uses. The public path uses no API at all: the proxy refuses unauthenticated `api.github.com`.
 - A `Stop` carry has 120 seconds in all, for the lock wait, `mission-control carry` and every traced repo's fetch and push; on a slow proxy it can be cut short, and its commits go with the next carry (which may first wait for, or skip past, a lock the cut-short run's `mission-control carry` still holds).
 - At `SessionEnd` the session's git proxy may already be gone (seen in a `claude -p` run), so that run's fetch and push can fail; the commits wait for the next session's carry in the same container, or are lost with it.
