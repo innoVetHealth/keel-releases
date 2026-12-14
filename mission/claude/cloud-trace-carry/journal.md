@@ -6,3 +6,4 @@
 - 2026-12-14 13:50 task add README documents the trace carry
 - 2026-12-14 13:50 task add shell syntax lint
 - 2026-12-14 13:50 task add no em-dash and no workflow change
+- 2026-12-14 13:50 task change no em-dash and no workflow change

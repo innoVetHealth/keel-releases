@@ -47,7 +47,7 @@ mission:
           model: haiku
           goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
           checks:
-            - run: git diff --quiet origin/main -- .github/workflows && ! grep -rn $'\u2014' cloud-setup
+            - run: git diff --quiet origin/main -- .github/workflows && ! grep -rn "$(printf '\342\200\224')" cloud-setup
           passes: false
 work_type: ""
 phase: design
