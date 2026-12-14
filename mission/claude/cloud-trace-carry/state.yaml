@@ -6,6 +6,7 @@ mission:
     gone_at_goal_recorded: true
     proposed:
         work_type: application
+        model_ceiling: opus
     tasks: []
 work_type: ""
 phase: design
