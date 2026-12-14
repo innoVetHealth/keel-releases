@@ -70,13 +70,9 @@ mission:
             - cloud-setup/trace_test.sh
           checks:
             - run: bash cloud-setup/trace_test.sh
+              passed: 1dfd9f3edc7e5b00e2baa772b1b4d60589fef1545147f47a18f6b19852c9ce9c
           approved: 368193a561f339c0d1886d001c4d22307ad4da57a3634e1d2ceab62e31be44d6
-          passes: false
-          briefed:
-            tree: 5579472b44fd799a53b0cb89e33c769baf9438a4
-            at: "2026-12-14T13:53:48Z"
-            commit: 6e82da903184005fe84029945ae6efa80bc41437
-            agent: keel-application
+          passes: true
         - name: README documents the trace carry
           scenario: Given the product owner reading cloud-setup/README.md to change the keel environment, When they look for the trace carry, Then a short section (under 25 lines, in the style of the existing README) says which repos are traced, where the data lands, how the binary is installed and why, the on-switch, when the carry runs and pushes, what they must set or paste, and the known limits
           phase: build
