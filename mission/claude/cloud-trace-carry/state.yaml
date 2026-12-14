@@ -83,7 +83,7 @@ mission:
           after: trace carry section and hooks
           checks:
             - run: grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md
-              passed: a000967c16682d46d1f7b0af3508d163a7c4fe4cd6518a5e58c722cad2ef3fed
+              passed: 38a25d087c2f379229f27a811381c43a130d06e217b0c3d5db37137c0974f03b
           approved: f136bec188d3c38c33db1d02790e6b2beb9ca7aa56995bf8e0f99527574b928f
           passes: true
         - name: shell syntax lint

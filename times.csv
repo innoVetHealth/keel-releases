@@ -11,3 +11,4 @@ when,seconds,result,branch,command,by
 2026-12-14T14:04:44Z,1.323,passed,claude/cloud-trace-carry,bash cloud-setup/trace_test.sh,done
 2026-12-14T14:04:44Z,0.005,passed,claude/cloud-trace-carry,bash -n cloud-setup/keel.sh && bash -n cloud-setup/trace_test.sh,done
 2026-12-14T14:06:28Z,1.298,passed,claude/cloud-trace-carry,bash cloud-setup/trace_test.sh,done
+2026-12-14T14:06:55Z,0.003,passed,claude/cloud-trace-carry,grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md,done
