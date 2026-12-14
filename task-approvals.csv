@@ -1,3 +1,5 @@
 when,branch,task,signer,digest
 2026-12-14T13:52:43Z,claude/cloud-trace-carry,README documents the trace carry,agent:137f0c8c2be6,5ddb54bc1250b4ba386920e57330a29184e38dc09586d2b4307720e1258cf0ec
 2026-12-14T13:52:43Z,claude/cloud-trace-carry,no em-dash and no workflow change,agent:137f0c8c2be6,35ec0560cc35a808cbfcbf972fbf5c7e5caf5f1b781e1700b578aa83a9898889
+2026-12-14T13:53:25Z,claude/cloud-trace-carry,trace carry section and hooks,agent:137f0c8c2be6,eba22ddf39ef4a04d7a14c00efee7050f018b2690466b2bd447e4053475efa61
+2026-12-14T13:53:25Z,claude/cloud-trace-carry,shell syntax lint,agent:137f0c8c2be6,5cb72f00e9ed3ea3acdd821c34c5be9856690b9b65e2e3f3faa3b17a999dc86f
