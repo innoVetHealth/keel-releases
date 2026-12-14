@@ -51,3 +51,4 @@
 - 2026-12-14 14:06 done shell syntax lint passed
 - 2026-12-14 14:06 done trace carry section and hooks passed
 - 2026-12-14 14:06 phase build -> check
+- 2026-12-14 14:07 done no em-dash and no workflow change passed

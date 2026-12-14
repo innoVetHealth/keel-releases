@@ -106,9 +106,9 @@ mission:
           goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
           checks:
             - run: git diff --quiet origin/main -- .github/workflows && ! grep -rn "$(printf '\342\200\224')" cloud-setup
-              passed: dc3c2097a655886b4d1b7db7900dc5fd6338f1ee4ba50bd1f54822b812d39bc5
+              passed: 6141e717702ffb1da16d6dc7f8f87dafd4b53e044b46d354f221782eb50c61fe
           approved: 22749c9af499dc63345bf196be2c1414e47ecee7196b16e8c72bfd1cf87cd207
-          passes: false
+          passes: true
 work_type: application
 phase: check
 signer: 137f0c8c2be6
