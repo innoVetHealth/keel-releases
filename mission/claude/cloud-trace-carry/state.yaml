@@ -23,6 +23,9 @@ mission:
         - risk: A hook exits 2 on Stop, which would send Claude back to work in a loop, or any step fails under set -e and stops the rest of keel.sh
           about: failures
           task: trace carry section and hooks
+        - risk: keel.sh's settings edit clobbers keel cloud-setup's hooks or the surveyor/inputs rules, or adds duplicate hooks when run twice
+          about: callers
+          task: trace carry section and hooks
     tasks:
         - name: trace carry section and hooks
           scenario: Given a checkouts folder holding keel, mission-control and surveyor clones (one with a non-innoVetHealth origin) plus an ivss repo, a fake gh and a fake mission-control on PATH, and a settings file, When trace_test.sh runs keel.sh's trace section and then the hook it writes (start, then carry), Then the settings file gains MISSION_CONTROL_TRACE_CARRY=on, SessionStart, Stop and SessionEnd hooks and the push allow rules once each even after two runs; start installs the binary only when it matches SHA256SUMS.txt and lists with --trace --capture only the innoVetHealth keel, mission-control and surveyor clones; carry pushes mission-control/traces to origin and, when another clone pushed first, replays its batch files onto origin's tip so origin keeps both; with CLAUDE_CODE_REMOTE unset or a failing gh every step does nothing and exits 0
