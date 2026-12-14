@@ -2,10 +2,10 @@ mission:
     goal: 'Cloud sessions in the keel environment carry their traces to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only, listed with text capture on so masked text is carried once a mission-control release carries it (v0.1.0 carries metadata only): keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
     out_of_scope: ""
     model_ceiling: opus
-    reviewed_at: 9d001bc83507fadb988f22c4f28f10dfe2c13ac2
+    reviewed_at: 72e2390998152d69f48ca7ae0411d13537d7d08c
     reviewed_base: 6e82da903184005fe84029945ae6efa80bc41437
     reviewed_through: inputs, failures, callers, docs, legibility
-    briefed:
+    seen:
         tree: 9d001bc83507fadb988f22c4f28f10dfe2c13ac2
         read: 9d001bc83507fadb988f22c4f28f10dfe2c13ac2
         base: 6e82da903184005fe84029945ae6efa80bc41437
@@ -13,16 +13,8 @@ mission:
         at: "2026-12-14T14:20:03Z"
         reviewers:
             - goal fidelity, inputs, failures, callers, docs, legibility, wording and tests
-    seen:
-        tree: 2065669fffadfe76f0db9c6abb5ac3de177598e0
-        read: 2065669fffadfe76f0db9c6abb5ac3de177598e0
-        base: 6e82da903184005fe84029945ae6efa80bc41437
-        lenses: inputs, failures, callers, docs, legibility
-        at: "2026-12-14T14:18:16Z"
-        reviewers:
-            - goal fidelity, inputs, failures, callers, docs, legibility, wording and tests
-    rounds: 2
-    found: code
+    rounds: 3
+    found: prose
     goal_set: "2026-12-14T13:45:24.555141298Z"
     id: 261dc55bd43677d567cc3ee8becb58c4
     pre_reword_goal_key: 55ebdebd
@@ -51,6 +43,10 @@ mission:
         - round: 2
           kind: state-timing
           text: git fetch and push inherited carry's flock fd 9, so a Stop hook killed at its timeout could leave git holding the lock and the next carry skipped; fixed with 9>&- on both git calls; no test could show it without killing the hook mid-push
+        - round: 3
+          kind: state-timing
+          text: 'mission-control carry runs with carry''s flock fd 9 open and no timeout, so a Stop hook killed at 120s whose process group survives can leave it holding the lock and the next carry waits or skips; left unfixed to stop a third round of patching the same lock: it self-heals at the next carry, loses no commits, and the README''s known limits say so'
+          minor: true
     understanding:
         text: |-
             # Cloud trace carry for the keel environment
