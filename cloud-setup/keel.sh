@@ -74,3 +74,197 @@ if [ -d surveyor/internal/lint/toolset ] && command -v osv-scanner >/dev/null; t
   [ -f /root/.cache/surveyor/osv-scanner/osv-scalibr/npm/all.zip ] \
     || echo "setup: osv-scanner's offline npm database did not download" >&2
 fi
+
+# --- mission control trace carry ---
+# Carries each cloud session's traces to the branch mission-control/traces of the innoVetHealth keel,
+# mission-control and surveyor clones (see README.md). They are listed with --capture, so batches hold
+# masked text once a mission-control release carries it; v0.1.0 carries metadata only. Non-fatal. The
+# hook script below does the work at session start, each stop and session end; this section only
+# writes it and the settings.
+# MC_TRACE_ETC and MC_TRACE_BIN move /etc/mission-control-trace and /usr/local/bin for trace_test.sh.
+# Its steps are chained with &&: set -e does not apply inside a subshell followed by ||.
+( etc=${MC_TRACE_ETC:-/etc/mission-control-trace} bin=${MC_TRACE_BIN:-/usr/local/bin}
+  mkdir -p "$etc" "$bin" &&
+  pwd -P > "$etc/checkouts" && # the folder holding the session's checkouts, where this script runs
+  cat > "$bin/mission-control-trace" <<'TRACE' &&
+#!/bin/bash
+# mission-control-trace start|carry: the cloud trace carry's Claude Code hooks, written by keel.sh.
+#   start  installs the latest innoVetHealth/mission-control release (SHA256SUMS.txt-checked) and lists
+#          the keel, mission-control and surveyor clones with tracing and text capture on.
+#   carry  runs mission-control carry and pushes each clone's mission-control/traces branch.
+# Does nothing unless CLAUDE_CODE_REMOTE=true. Always exits 0 and prints nothing: SessionStart
+# would add stdout to the session's context. It logs to MC_TRACE_LOG instead.
+set -o pipefail
+ETC=${MC_TRACE_ETC:-/etc/mission-control-trace}
+BIN=${MC_TRACE_BIN:-/usr/local/bin}
+LOG=${MC_TRACE_LOG:-/root/.cache/mission-control-trace.log}
+MC=$BIN/mission-control
+BR=mission-control/traces
+RELEASES=innoVetHealth/mission-control
+ASSET=mission-control-linux-amd64
+export GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
+
+log() { echo "$(date -u +%FT%TZ) $*"; }
+
+# repos prints, once each, the keel, mission-control and surveyor clones under the recorded checkouts
+# folder, $CLAUDE_PROJECT_DIR or its parent whose origin URL ends in innoVetHealth/<name>.
+repos() {
+  local bases=() base name dir seen=$'\n'
+  [ -r "$ETC/checkouts" ] && bases+=("$(cat "$ETC/checkouts")")
+  [ -n "${CLAUDE_PROJECT_DIR:-}" ] && bases+=("$CLAUDE_PROJECT_DIR" "$(dirname "$CLAUDE_PROJECT_DIR")")
+  for name in keel mission-control surveyor; do
+    for base in "${bases[@]}"; do
+      [ -e "$base/$name/.git" ] || continue
+      dir=$(cd "$base/$name" && pwd -P) || continue
+      case $seen in *$'\n'"$dir"$'\n'*) continue ;; esac
+      seen+=$dir$'\n'
+      if git -C "$dir" remote get-url origin 2>/dev/null | grep -qiE "(^|[/:])innovethealth/$name(\.git)?/?$"; then
+        echo "$dir"
+      else
+        log "skip $dir: its origin is not innoVetHealth/$name" >&2 # stdout is the repo list
+      fi
+    done
+  done
+}
+
+# install_latest installs the latest release's linux binary to $MC, only when SHA256SUMS.txt
+# says it is OK, and skips the download when `mission-control version` already names that tag.
+# It uses gh api (REST) only: the cloud proxy refuses GraphQL, which gh release download uses.
+install_latest() {
+  local tag have tmp assets id n
+  tag=$(timeout 60 gh api "repos/$RELEASES/releases/latest" --jq .tag_name) && [ -n "$tag" ] ||
+    { log "start: gh could not read the latest $RELEASES release; mission-control not installed or updated"; return; }
+  if [ -x "$MC" ]; then
+    have=$("$MC" version 2>/dev/null | awk '{print $2}')
+    if [ "$have" = "$tag" ] || [ "v$have" = "$tag" ]; then log "start: mission-control $tag already installed"; return; fi
+  fi
+  tmp=$(mktemp -d) || return
+  if assets=$(timeout 60 gh api "repos/$RELEASES/releases/tags/$tag" --jq '.assets[] | "\(.id) \(.name)"') &&
+    ( # a subshell, so a failed download ends the loop, not the hook
+      for n in "$ASSET" SHA256SUMS.txt; do
+        id=$(awk -v n="$n" '$2 == n {print $1}' <<<"$assets") && [ -n "$id" ] &&
+          timeout 90 gh api -H "Accept: application/octet-stream" "repos/$RELEASES/releases/assets/$id" > "$tmp/$n" || exit 1
+      done
+    ) &&
+    (cd "$tmp" && sha256sum -c --ignore-missing SHA256SUMS.txt) | grep -qx "$ASSET: OK" &&
+    install -m 755 "$tmp/$ASSET" "$MC"; then
+    log "start: installed mission-control $tag at $MC"
+  else
+    log "start: mission-control $tag not installed: its download failed or did not match SHA256SUMS.txt"
+  fi
+  rm -rf "$tmp"
+}
+
+start() {
+  install_latest
+  [ -x "$MC" ] || { log "start: no mission-control at $MC; no repo listed"; return; }
+  local r
+  while IFS= read -r r; do
+    if "$MC" project add "$r" --trace --capture; then log "start: listed $r"; else log "start: could not list $r"; fi
+  done < <(repos)
+}
+
+# sync <repo> fetches origin's mission-control/traces and brings the local branch onto it: a
+# fast-forward, or, when both moved, a replay of the local batch files onto origin's tip. Batch
+# files have unique names, so the replay's tree is origin's plus the local ones origin lacks.
+sync() {
+  local r=$1 here there idx line mode sha name tree commit
+  # 9>&- keeps carry's lock out of git, so a hook killed at its timeout doesn't leave git holding it.
+  timeout 60 git -C "$r" fetch -q origin "+refs/heads/$BR:refs/remotes/origin/$BR" 9>&- ||
+    log "carry: fetch of $BR failed in $r (origin may not have it yet)"
+  there=$(git -C "$r" rev-parse -q --verify "refs/remotes/origin/$BR") || return 0
+  here=$(git -C "$r" rev-parse -q --verify "refs/heads/$BR")
+  if [ -z "$here" ] || git -C "$r" merge-base --is-ancestor "$here" "$there"; then
+    git -C "$r" update-ref "refs/heads/$BR" "$there" "$here"
+    return
+  fi
+  git -C "$r" merge-base --is-ancestor "$there" "$here" && return 0 # only local moved
+  idx=$(mktemp -u)
+  GIT_INDEX_FILE=$idx git -C "$r" read-tree "$there" || { rm -f "$idx"; return 1; }
+  while IFS= read -r line; do
+    read -r mode _ sha <<<"${line%%$'\t'*}"; name=${line#*$'\t'}
+    git -C "$r" cat-file -e "$there:batches/$name" 2>/dev/null && continue
+    GIT_INDEX_FILE=$idx git -C "$r" update-index --add --cacheinfo "$mode,$sha,batches/$name" || { rm -f "$idx"; return 1; }
+  done < <(git -C "$r" ls-tree "$here:batches" 2>/dev/null)
+  tree=$(GIT_INDEX_FILE=$idx git -C "$r" write-tree); rm -f "$idx"
+  [ -n "$tree" ] &&
+    commit=$(git -C "$r" -c user.name=mission-control-trace -c user.email=mission-control-trace@localhost \
+      commit-tree "$tree" -p "$there" -m "Replay local trace batches onto origin's $BR") &&
+    git -C "$r" update-ref "refs/heads/$BR" "$commit" "$here" &&
+    log "carry: replayed $r's local batches onto origin's $BR"
+}
+
+# push <repo> pushes mission-control/traces when the local branch differs from origin's copy.
+push() {
+  local r=$1 here there
+  here=$(git -C "$r" rev-parse -q --verify "refs/heads/$BR") || return 0
+  there=$(git -C "$r" rev-parse -q --verify "refs/remotes/origin/$BR")
+  [ "$here" != "$there" ] || return 0
+  # A single-branch clone's push leaves origin/$BR stale; record the pushed tip so the next carry
+  # (and mission-control's unpushed count) sees origin up to date.
+  timeout 60 git -C "$r" push -q origin "$BR" 9>&- && git -C "$r" update-ref "refs/remotes/origin/$BR" "$here" &&
+    log "carry: pushed $BR from $r"
+}
+
+carry() {
+  exec 9>"$LOG.lock"
+  flock -w 50 9 || { log "carry: another carry still holds $LOG.lock; skipped"; return; }
+  [ -x "$MC" ] || { log "carry: no mission-control at $MC; nothing carried"; return; }
+  local rs=() r
+  mapfile -t rs < <(repos)
+  [ "${#rs[@]}" -gt 0 ] || { log "carry: no innoVetHealth keel, mission-control or surveyor clone found"; return; }
+  for r in "${rs[@]}"; do sync "$r"; done
+  "$MC" carry || log "carry: mission-control carry exited $?; pushing what it wrote"
+  for r in "${rs[@]}"; do
+    push "$r" && continue
+    log "carry: push from $r rejected or failed; fetching, replaying and pushing once more"
+    sync "$r"
+    push "$r" || log "carry: push from $r failed again; the next carry retries"
+  done
+}
+
+[ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
+mkdir -p "$(dirname "$LOG")" 2>/dev/null
+exec </dev/null >>"$LOG" 2>&1 || exec >/dev/null 2>&1
+case ${1:-} in
+  start) log "start"; start ;;
+  carry) log "carry"; carry ;;
+  *) log "usage: mission-control-trace start|carry (got '${1:-}')" ;;
+esac
+exit 0
+TRACE
+  chmod 755 "$bin/mission-control-trace"
+) || echo "setup: mission control trace hook not written; traces will not be carried" >&2
+# Turn the carry on and run the hook at session start, each stop and session end. The SessionEnd
+# timeout raises that event's budget so the last carry can push.
+MC_TRACE_HOOK=${MC_TRACE_BIN:-/usr/local/bin}/mission-control-trace SETTINGS=${SETTINGS:-/root/.claude/settings.json} \
+  python3 - <<'PY' || echo "setup: mission control trace settings not added; traces will not be carried" >&2
+import json, os
+p = os.environ["SETTINGS"]; hook = os.environ["MC_TRACE_HOOK"]
+s = json.load(open(p)) if os.path.exists(p) else {}
+s.setdefault("env", {})["MISSION_CONTROL_TRACE_CARRY"] = "on"
+hooks = s.setdefault("hooks", {})
+for event, arg, timeout in (("SessionStart", "start", 120), ("Stop", "carry", 120), ("SessionEnd", "carry", 60)):
+    cmd = f"{hook} {arg}"
+    groups = hooks.setdefault(event, [])
+    mine = [h for g in groups for h in g.get("hooks", []) if h.get("command") == cmd]
+    for h in mine:
+        h["timeout"] = timeout
+    if not mine:
+        groups.append({"hooks": [{"type": "command", "command": cmd, "timeout": timeout}]})
+allow = s.setdefault("permissions", {}).setdefault("allow", [])
+# No `git -C * push` rule: a wildcard before the subcommand would also let options such as -c through.
+for r in ("Bash(git push origin mission-control/traces)", "Bash(git push -u origin mission-control/traces)"):
+    if r not in allow:
+        allow.append(r)
+note = ("Pushing mission control's trace branch with exactly `git push origin mission-control/traces` or"
+        " `git push -u origin mission-control/traces`"
+        " is part of the cloud trace carry the user set up for this environment; it is routine, not an unrequested action.")
+for k in ("allow", "environment"):
+    lst = s.setdefault("autoMode", {}).setdefault(k, ["$defaults"])
+    if note not in lst:
+        lst.append(note)
+os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+json.dump(s, open(p, "w"), indent=2)
+PY
+# --- end mission control trace carry ---
