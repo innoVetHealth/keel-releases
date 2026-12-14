@@ -3,3 +3,7 @@ when,branch,task,signer,digest
 2026-12-14T13:52:43Z,claude/cloud-trace-carry,no em-dash and no workflow change,agent:137f0c8c2be6,35ec0560cc35a808cbfcbf972fbf5c7e5caf5f1b781e1700b578aa83a9898889
 2026-12-14T13:53:25Z,claude/cloud-trace-carry,trace carry section and hooks,agent:137f0c8c2be6,eba22ddf39ef4a04d7a14c00efee7050f018b2690466b2bd447e4053475efa61
 2026-12-14T13:53:25Z,claude/cloud-trace-carry,shell syntax lint,agent:137f0c8c2be6,5cb72f00e9ed3ea3acdd821c34c5be9856690b9b65e2e3f3faa3b17a999dc86f
+2026-12-14T14:17:25Z,claude/cloud-trace-carry,trace carry section and hooks,137f0c8c2be6,a226476b868a68b1a8e4c02e1270f9e4b90f8084089ee843a53b20f686e981fb
+2026-12-14T14:17:25Z,claude/cloud-trace-carry,README documents the trace carry,137f0c8c2be6,0f1820384db6ef2decef99b52ca718584f820e18e0d15f89f6ee4fb9f74d1a42
+2026-12-14T14:17:25Z,claude/cloud-trace-carry,shell syntax lint,137f0c8c2be6,fc4fda51afa4ecdcb2438db8ea8196c93c4958f1b3352bfce22c47532b727336
+2026-12-14T14:17:25Z,claude/cloud-trace-carry,no em-dash and no workflow change,137f0c8c2be6,f182bdf6ad2bf2f69e5082127a520b33127146a0ef1c3624baf7c3950a14137a
