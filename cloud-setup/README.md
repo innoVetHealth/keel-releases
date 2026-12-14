@@ -55,3 +55,5 @@ Known limits:
 
 - The binary installs only in sessions with mission-control attached, because `gh` reaches a private repo only then. Elsewhere the carry is off, and the log says so.
 - Only sessions whose working directory is a traced clone are carried. A session started above the clones is not.
+- The hook downloads with `gh api` (REST): the cloud proxy refuses GraphQL, which `gh release download` uses.
+- At `SessionEnd` the session's git proxy may already be gone (seen in a `claude -p` run), so that run's fetch and push can fail; the commits wait for the next session's carry in the same container, or are lost with it.
