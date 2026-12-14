@@ -169,7 +169,8 @@ start() {
 # files have unique names, so the replay's tree is origin's plus the local ones origin lacks.
 sync() {
   local r=$1 here there idx line mode sha name tree commit
-  timeout 60 git -C "$r" fetch -q origin "+refs/heads/$BR:refs/remotes/origin/$BR" ||
+  # 9>&- keeps carry's lock out of git, so a hook killed at its timeout doesn't leave git holding it.
+  timeout 60 git -C "$r" fetch -q origin "+refs/heads/$BR:refs/remotes/origin/$BR" 9>&- ||
     log "carry: fetch of $BR failed in $r (origin may not have it yet)"
   there=$(git -C "$r" rev-parse -q --verify "refs/remotes/origin/$BR") || return 0
   here=$(git -C "$r" rev-parse -q --verify "refs/heads/$BR")
@@ -179,13 +180,14 @@ sync() {
   fi
   git -C "$r" merge-base --is-ancestor "$there" "$here" && return 0 # only local moved
   idx=$(mktemp -u)
-  GIT_INDEX_FILE=$idx git -C "$r" read-tree "$there" || { rm -f "$idx"; return; }
+  GIT_INDEX_FILE=$idx git -C "$r" read-tree "$there" || { rm -f "$idx"; return 1; }
   while IFS= read -r line; do
     read -r mode _ sha <<<"${line%%$'\t'*}"; name=${line#*$'\t'}
     git -C "$r" cat-file -e "$there:batches/$name" 2>/dev/null && continue
     GIT_INDEX_FILE=$idx git -C "$r" update-index --add --cacheinfo "$mode,$sha,batches/$name" || { rm -f "$idx"; return 1; }
   done < <(git -C "$r" ls-tree "$here:batches" 2>/dev/null)
-  tree=$(GIT_INDEX_FILE=$idx git -C "$r" write-tree) && rm -f "$idx" &&
+  tree=$(GIT_INDEX_FILE=$idx git -C "$r" write-tree); rm -f "$idx"
+  [ -n "$tree" ] &&
     commit=$(git -C "$r" -c user.name=mission-control-trace -c user.email=mission-control-trace@localhost \
       commit-tree "$tree" -p "$there" -m "Replay local trace batches onto origin's $BR") &&
     git -C "$r" update-ref "refs/heads/$BR" "$commit" "$here" &&
@@ -200,7 +202,7 @@ push() {
   [ "$here" != "$there" ] || return 0
   # A single-branch clone's push leaves origin/$BR stale; record the pushed tip so the next carry
   # (and mission-control's unpushed count) sees origin up to date.
-  timeout 60 git -C "$r" push -q origin "$BR" && git -C "$r" update-ref "refs/remotes/origin/$BR" "$here" &&
+  timeout 60 git -C "$r" push -q origin "$BR" 9>&- && git -C "$r" update-ref "refs/remotes/origin/$BR" "$here" &&
     log "carry: pushed $BR from $r"
 }
 
