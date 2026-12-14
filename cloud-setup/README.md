@@ -45,15 +45,15 @@ Rules for the scripts:
 
 - **Where it lands:** each traced repo's origin branch `mission-control/traces`, as `batches/*.json`. Until mission-control's masked-text release is tagged, batches hold metadata only, not text.
 - **The binary:** a `SessionStart` hook installs the latest mission-control release with the session's own `gh`, checked against `SHA256SUMS.txt`. `keel.sh` can't do it, because mission-control is private and the setup script runs with no GitHub credentials.
-- **The on-switch:** `MISSION_CONTROL_TRACE_CARRY=on`, which `keel.sh` writes into `settings.json`'s `env`, where hooks inherit it. `mission-control carry` writes nothing without it and `CLAUDE_CODE_REMOTE=true`, so deleting that `env` entry turns the carry off. The hook script itself checks only `CLAUDE_CODE_REMOTE=true`.
-- **When it runs:** `carry` runs at each `Stop` and at `SessionEnd`, and pushes only a branch that is ahead. `Stop` is the reliable point, since a container can be reclaimed without `SessionEnd`. A rejected push is fetched, replayed and retried once.
+- **The on-switch:** `MISSION_CONTROL_TRACE_CARRY=on`, which `keel.sh` writes into `settings.json`'s `env`, where hooks inherit it. `mission-control carry` writes nothing without it and `CLAUDE_CODE_REMOTE=true`, so the carry is off without that `env` entry. To turn it off for good, delete the entry (or the section) from `keel.sh` and do step 2; deleting it from a running container's `settings.json` lasts only for that container. The hook script itself checks only `CLAUDE_CODE_REMOTE=true`.
+- **When it runs:** `carry` runs at each `Stop` and at `SessionEnd`, and pushes a branch only when it differs from origin's copy. `Stop` is the reliable point, since a container can be reclaimed without `SessionEnd`. A rejected push is fetched, replayed and retried once.
 - **Push permission:** `keel.sh` adds allow rules for pushing `mission-control/traces` and no other branch.
 
-To turn it on, merge a change to `keel.sh` and do step 2 above. No environment variable or secret needs setting. The hook's log is `/root/.cache/mission-control-trace.log`; the hook always exits 0.
+To turn it on, merge a change to `keel.sh` and do step 2 above. No environment variable or secret needs setting. The hook's log is `/root/.cache/mission-control-trace.log`; the hook always exits 0. Test a change with `bash cloud-setup/trace_test.sh`: it prints ok or FAIL per check and touches nothing outside a temp folder.
 
 Known limits:
 
 - The binary installs only in sessions with mission-control attached, because `gh` reaches a private repo only then. Elsewhere the carry is off, and the log says so.
-- Only sessions whose working directory is a traced clone are carried. A session started above the clones is not.
+- mission-control traces a session only when its working directory is a listed clone (it matches the transcript's cwd exactly). A session started above the clones runs the hook, but its traces are not carried.
 - The hook downloads with `gh api` (REST): the cloud proxy refuses GraphQL, which `gh release download` uses.
 - At `SessionEnd` the session's git proxy may already be gone (seen in a `claude -p` run), so that run's fetch and push can fail; the commits wait for the next session's carry in the same container, or are lost with it.

@@ -76,9 +76,11 @@ if [ -d surveyor/internal/lint/toolset ] && command -v osv-scanner >/dev/null; t
 fi
 
 # --- mission control trace carry ---
-# Carries each cloud session's traces, text included, to the branch mission-control/traces of the
-# innoVetHealth keel, mission-control and surveyor clones (see README.md). Non-fatal. The hook script
-# below does the work at session start and each stop; this section only writes it and the settings.
+# Carries each cloud session's traces to the branch mission-control/traces of the innoVetHealth keel,
+# mission-control and surveyor clones (see README.md). They are listed with --capture, so batches hold
+# masked text once a mission-control release carries it; v0.1.0 carries metadata only. Non-fatal. The
+# hook script below does the work at session start, each stop and session end; this section only
+# writes it and the settings.
 # MC_TRACE_ETC and MC_TRACE_BIN move /etc/mission-control-trace and /usr/local/bin for trace_test.sh.
 # Its steps are chained with &&: set -e does not apply inside a subshell followed by ||.
 ( etc=${MC_TRACE_ETC:-/etc/mission-control-trace} bin=${MC_TRACE_BIN:-/usr/local/bin}
@@ -177,11 +179,11 @@ sync() {
   fi
   git -C "$r" merge-base --is-ancestor "$there" "$here" && return 0 # only local moved
   idx=$(mktemp -u)
-  GIT_INDEX_FILE=$idx git -C "$r" read-tree "$there" || return
+  GIT_INDEX_FILE=$idx git -C "$r" read-tree "$there" || { rm -f "$idx"; return; }
   while IFS= read -r line; do
     read -r mode _ sha <<<"${line%%$'\t'*}"; name=${line#*$'\t'}
     git -C "$r" cat-file -e "$there:batches/$name" 2>/dev/null && continue
-    GIT_INDEX_FILE=$idx git -C "$r" update-index --add --cacheinfo "$mode,$sha,batches/$name" || return
+    GIT_INDEX_FILE=$idx git -C "$r" update-index --add --cacheinfo "$mode,$sha,batches/$name" || { rm -f "$idx"; return 1; }
   done < <(git -C "$r" ls-tree "$here:batches" 2>/dev/null)
   tree=$(GIT_INDEX_FILE=$idx git -C "$r" write-tree) && rm -f "$idx" &&
     commit=$(git -C "$r" -c user.name=mission-control-trace -c user.email=mission-control-trace@localhost \
