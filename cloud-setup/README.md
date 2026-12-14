@@ -38,3 +38,20 @@ Rules for the scripts:
 - This repo is public, so a script holds no keys, tokens or passwords other than local test defaults. Keys go in the environment's network secrets.
 - Whoever can push to `main` here decides what runs as root in every new cloud session. Keep that list short.
 - `keel.sh` holds only what `keel cloud-setup` doesn't write. It edits `/root/.claude/settings.json`, which the stub's `keel cloud-setup` step writes first.
+
+## Trace carry
+
+`keel.sh` also sets up the carry of session traces to mission-control. It traces the `innoVetHealth` clones of keel, mission-control and surveyor, and no others; a clone whose origin is another owner is skipped.
+
+- **Where it lands:** each traced repo's origin branch `mission-control/traces`, as `batches/*.json`. Until mission-control's masked-text release is tagged, batches hold metadata only, not text.
+- **The binary:** a `SessionStart` hook installs the latest mission-control release with the session's own `gh`, checked against `SHA256SUMS.txt`. `keel.sh` can't do it, because mission-control is private and the setup script runs with no GitHub credentials.
+- **The on-switch:** `MISSION_CONTROL_TRACE_CARRY=on`, which `keel.sh` writes into `settings.json`'s `env`. The hook script itself checks only that it runs in a cloud session (`CLAUDE_CODE_REMOTE=true`).
+- **When it runs:** `carry` runs at each `Stop` and at `SessionEnd`, and pushes only a branch that is ahead. `Stop` is the reliable point, since a container can be reclaimed without `SessionEnd`. A rejected push is fetched, replayed and retried once.
+- **Push permission:** `keel.sh` adds allow rules for pushing `mission-control/traces` and no other branch.
+
+To turn it on, merge a change to `keel.sh` and do step 2 above. No environment variable or secret needs setting. The hook's log is `/root/.cache/mission-control-trace.log`; the hook always exits 0.
+
+Known limits:
+
+- The binary installs only in sessions with mission-control attached, because `gh` reaches a private repo only then. Elsewhere the carry is off, and the log says so.
+- Only sessions whose working directory is a traced clone are carried. A session started above the clones is not.
