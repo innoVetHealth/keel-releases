@@ -45,7 +45,7 @@ Rules for the scripts:
 
 - **Where it lands:** each traced repo's origin branch `mission-control/traces`, as `batches/*.json`. Until mission-control's masked-text release is tagged, batches hold metadata only, not text.
 - **The binary:** a `SessionStart` hook installs the latest mission-control release with the session's own `gh`, checked against `SHA256SUMS.txt`. `keel.sh` can't do it, because mission-control is private and the setup script runs with no GitHub credentials.
-- **The on-switch:** `MISSION_CONTROL_TRACE_CARRY=on`, which `keel.sh` writes into `settings.json`'s `env`. The hook script itself checks only that it runs in a cloud session (`CLAUDE_CODE_REMOTE=true`).
+- **The on-switch:** `MISSION_CONTROL_TRACE_CARRY=on`, which `keel.sh` writes into `settings.json`'s `env`, where hooks inherit it. `mission-control carry` writes nothing without it and `CLAUDE_CODE_REMOTE=true`, so deleting that `env` entry turns the carry off. The hook script itself checks only `CLAUDE_CODE_REMOTE=true`.
 - **When it runs:** `carry` runs at each `Stop` and at `SessionEnd`, and pushes only a branch that is ahead. `Stop` is the reliable point, since a container can be reclaimed without `SessionEnd`. A rejected push is fetched, replayed and retried once.
 - **Push permission:** `keel.sh` adds allow rules for pushing `mission-control/traces` and no other branch.
 
