@@ -70,3 +70,4 @@
 - 2026-12-14 14:22 done README documents the trace carry passed
 - 2026-12-14 14:22 done trace carry section and hooks passed
 - 2026-12-14 14:22 phase ship: shipped
+- 2026-12-14 14:22 keel signed keel/ship-gate success on 47bb1766c1a36882176ea5a4f9d0829db3fb914a: wFvzH_VxP0Ic6rqYxAdKV368ovqhbScIl3LTVDsauVhP9f9hwvuqbG6atcEjZNEMPTV0E4PTJM-JglT7Ehe_AQ
