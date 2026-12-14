@@ -64,3 +64,9 @@
 - 2026-12-14 14:20 review since 6e82da903184: round 2 found code: Round 2: one reviewer, no must-fix. Fixed both minor code findings in the mission's own lines (temp index removed on every replay path, flock fd kept out of git children) and the prose gap (Stop's 120s limit added to README known limits). The round-1 fixes held. (1 of 1 reported) (tree 9d001bc83507)
 - 2026-12-14 14:21 keel decide recorded a decision for session b2811baa-5aa2-51ab-b76b-17ce583b38e7
 - 2026-12-14 14:21 review since 6e82da903184: round 3 found prose: Round 3: one reviewer, no must-fix. Round-2 fixes held. Fixed the prose (README's Stop limit now says 120s covers the whole run). Left the minor lock-inheritance finding unfixed to converge, documented in the README known limits. (1 of 1 reported) (tree 72e239099815)
+- 2026-12-14 14:22 recorded no pull request: keel can't read the number of the pull request the command created, so its merge goes to the user
+- 2026-12-14 14:22 done no em-dash and no workflow change passed
+- 2026-12-14 14:22 done shell syntax lint passed
+- 2026-12-14 14:22 done README documents the trace carry passed
+- 2026-12-14 14:22 done trace carry section and hooks passed
+- 2026-12-14 14:22 phase ship: shipped

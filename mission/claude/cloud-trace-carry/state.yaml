@@ -112,7 +112,7 @@ mission:
             - cloud-setup/trace_test.sh
           checks:
             - run: bash cloud-setup/trace_test.sh
-              passed: 40f82e373cfacec6f5618ab0dc2406e98ca1975797c9fd9e6c02a3cf66195c9c
+              passed: e6353e9110c7c5331294851d40a85383742cfe2baf069cf89f60af6eed07d820
           approved: abe325e7083e83770c5e297b840a130cad870943aba99e42177f16ca0756411e
           passes: true
         - name: README documents the trace carry
@@ -125,7 +125,7 @@ mission:
           after: trace carry section and hooks
           checks:
             - run: grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md
-              passed: 38a25d087c2f379229f27a811381c43a130d06e217b0c3d5db37137c0974f03b
+              passed: 04cb66cee91a0cbf6695f0a8b96c2d1b226acdd355be19968f1752d5c2c3bacb
           approved: 12d33411d19e59715c2c1fef5dcf34c223173886119a227f64ba3e267684bc68
           passes: true
         - name: shell syntax lint
@@ -138,7 +138,7 @@ mission:
             - cloud-setup/trace_test.sh
           checks:
             - run: bash -n cloud-setup/keel.sh && bash -n cloud-setup/trace_test.sh
-              passed: db1bce7b8a579dd48fe1a137bf1c673714f8b84ca5153a3df0b4af24a515ce18
+              passed: b3170e860a58bc73ed623226ab74a20e6dd00fee35f0d6444c425628cb442282
           approved: 27aadf1079a769e5327531b8a73ff04c503a7af26f1d87f2ada53c5fcc4488db
           passes: true
         - name: no em-dash and no workflow change
@@ -148,7 +148,7 @@ mission:
           goal: 'Cloud sessions in the keel environment carry their traces to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only, listed with text capture on so masked text is carried once a mission-control release carries it (v0.1.0 carries metadata only): keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
           checks:
             - run: git diff --quiet origin/main -- .github/workflows && ! grep -rn "$(printf '\342\200\224')" cloud-setup
-              passed: 6141e717702ffb1da16d6dc7f8f87dafd4b53e044b46d354f221782eb50c61fe
+              passed: 32e69ceba085eff5c3e2d7cff96f06b92161eaeb73cbe318191a1e4d11e9ca77
           approved: 091c88954804e34faca80453d4a187dbe9d62a00d535f304cfa79db061f7737e
           passes: true
 work_type: application
