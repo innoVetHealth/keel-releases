@@ -4,3 +4,4 @@
 - 2026-12-14 13:45 started empty: no mission has shipped
 - 2026-12-14 13:50 task add trace carry section and hooks
 - 2026-12-14 13:50 task add README documents the trace carry
+- 2026-12-14 13:50 task add shell syntax lint

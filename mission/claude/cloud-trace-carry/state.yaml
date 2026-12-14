@@ -30,5 +30,16 @@ mission:
           checks:
             - run: grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md
           passes: false
+        - name: shell syntax lint
+          scenario: Given keel.sh and trace_test.sh, When bash parses them without running them, Then neither has a syntax error (shellcheck is not installed here and installing it is outside the mission)
+          phase: build
+          model: haiku
+          goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
+          touches:
+            - cloud-setup/keel.sh
+            - cloud-setup/trace_test.sh
+          checks:
+            - run: bash -n cloud-setup/keel.sh && bash -n cloud-setup/trace_test.sh
+          passes: false
 work_type: ""
 phase: design
