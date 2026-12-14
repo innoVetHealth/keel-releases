@@ -11,6 +11,11 @@ mission:
         reviewers:
             - goal fidelity, inputs, failures
             - callers, docs, legibility, wording and tests
+    fix_briefs:
+        - file: finding-fail-open-install-latest-s-asset-loop-7f96c52f.md
+          title: 'fail-open: install_latest''s asset loop runs in the hook''s own shell with ||...'
+          at: "2026-12-14T14:12:15Z"
+          agent: keel-application
     goal_set: "2026-12-14T13:45:24.555141298Z"
     id: 261dc55bd43677d567cc3ee8becb58c4
     gone_at_goal_recorded: true
