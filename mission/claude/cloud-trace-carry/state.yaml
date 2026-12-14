@@ -2,10 +2,10 @@ mission:
     goal: 'Cloud sessions in the keel environment carry their traces to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only, listed with text capture on so masked text is carried once a mission-control release carries it (v0.1.0 carries metadata only): keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
     out_of_scope: ""
     model_ceiling: opus
-    reviewed_at: 2065669fffadfe76f0db9c6abb5ac3de177598e0
+    reviewed_at: 9d001bc83507fadb988f22c4f28f10dfe2c13ac2
     reviewed_base: 6e82da903184005fe84029945ae6efa80bc41437
     reviewed_through: inputs, failures, callers, docs, legibility
-    briefed:
+    seen:
         tree: 2065669fffadfe76f0db9c6abb5ac3de177598e0
         read: 2065669fffadfe76f0db9c6abb5ac3de177598e0
         base: 6e82da903184005fe84029945ae6efa80bc41437
@@ -13,16 +13,7 @@ mission:
         at: "2026-12-14T14:18:16Z"
         reviewers:
             - goal fidelity, inputs, failures, callers, docs, legibility, wording and tests
-    seen:
-        tree: 298ec51dc2b811e6d47070f14cf27234636c9b97
-        read: 298ec51dc2b811e6d47070f14cf27234636c9b97
-        base: 6e82da903184005fe84029945ae6efa80bc41437
-        lenses: inputs, failures, callers, docs, legibility
-        at: "2026-12-14T14:07:17Z"
-        reviewers:
-            - goal fidelity, inputs, failures
-            - callers, docs, legibility, wording and tests
-    rounds: 1
+    rounds: 2
     found: code
     goal_set: "2026-12-14T13:45:24.555141298Z"
     id: 261dc55bd43677d567cc3ee8becb58c4
@@ -46,6 +37,12 @@ mission:
           kind: other
           text: 'a synchronous Stop with 60s fetch and push timeouts per repo can pass its 120s limit on a slow proxy with three repos; left as is: every ref move is atomic, so a killed carry leaves its commits for the next carry; recorded as a known limit'
           minor: true
+        - round: 2
+          kind: other
+          text: sync's write-tree failure skipped rm of the temp index, and its two early returns disagreed on status; fixed by removing the index right after write-tree and returning 1 on both; no test could show it without making git fail on a temp index
+        - round: 2
+          kind: state-timing
+          text: git fetch and push inherited carry's flock fd 9, so a Stop hook killed at its timeout could leave git holding the lock and the next carry skipped; fixed with 9>&- on both git calls; no test could show it without killing the hook mid-push
     understanding:
         text: |-
             # Cloud trace carry for the keel environment
