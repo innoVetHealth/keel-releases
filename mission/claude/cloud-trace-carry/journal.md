@@ -41,3 +41,6 @@
 - 2026-12-14 14:02 done README documents the trace carry passed
 - 2026-12-14 14:02 done shell syntax lint passed
 - 2026-12-14 14:02 keel decide recorded a decision for session b2811baa-5aa2-51ab-b76b-17ce583b38e7
+- 2026-12-14 14:03 guard github-writes-need-yes held Bash for the user's yes
+- 2026-12-14 14:03 guard github-writes-need-yes held Bash for the user's yes
+- 2026-12-14 14:04 done trace carry section and hooks passed
