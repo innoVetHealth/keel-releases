@@ -1,0 +1,16 @@
+mission/**/journal.md merge=union
+mission/**/decisions.md merge=union
+times.csv merge=union
+reviews.csv merge=union
+escapes.csv merge=union
+memory.csv merge=union
+uses.csv merge=union
+reviewed.csv merge=union
+builds.csv merge=union
+landings.csv merge=union
+spawns.csv merge=union
+subagents.csv merge=union
+ship-approvals.csv merge=union
+task-approvals.csv merge=union
+candidates.csv merge=union
+.gitattributes merge=union
