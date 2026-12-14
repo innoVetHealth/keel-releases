@@ -51,7 +51,7 @@ case "$1" in
   repos/innoVetHealth/mission-control/releases/latest) echo "$FAKE_TAG" ;;
   repos/innoVetHealth/mission-control/releases/tags/"$FAKE_TAG") echo "11 mission-control-linux-amd64"; echo "12 SHA256SUMS.txt" ;;
   repos/innoVetHealth/mission-control/releases/assets/11) cat "$FAKE_RELEASE/mission-control-linux-amd64" ;;
-  repos/innoVetHealth/mission-control/releases/assets/12) cat "$FAKE_RELEASE/SHA256SUMS.txt" ;;
+  repos/innoVetHealth/mission-control/releases/assets/12) [ -z "${FAKE_NO_SUMS:-}" ] || { echo "gh: HTTP 404" >&2; exit 1; }; cat "$FAKE_RELEASE/SHA256SUMS.txt" ;;
   *) exit 1 ;;
 esac
 SH
@@ -153,6 +153,13 @@ FAKE_BATCH=x.json "$HOOK" carry </dev/null
 check "with a failing gh carry exits 0 and pushes nothing" test "$?:$(origin_batches innoVetHealth/keel)" = "0:"
 
 # --- start checks SHA256SUMS.txt before installing ---
+make_release v0.2.0 good
+mkdir -p "$T/tmp"; : > "$MC_TRACE_LOG"
+FAKE_NO_SUMS=1 TMPDIR=$T/tmp "$HOOK" start </dev/null; s1=$?
+check "when an asset download fails start exits 0" test "$s1" = 0
+check "when an asset download fails start logs that nothing was installed" grep -q 'not installed' "$MC_TRACE_LOG"
+check "when an asset download fails start leaves no temp folder" test -z "$(ls -A "$T/tmp")"
+check "when an asset download fails nothing is installed" test ! -e "$MC"
 make_release v0.2.0 bad
 "$HOOK" start </dev/null
 check "start installs nothing when the binary does not match SHA256SUMS.txt" test ! -e "$MC"
