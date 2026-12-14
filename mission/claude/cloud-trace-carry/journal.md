@@ -53,3 +53,4 @@
 - 2026-12-14 14:06 phase build -> check
 - 2026-12-14 14:07 done no em-dash and no workflow change passed
 - 2026-12-14 14:07 phase check -> ship
+- 2026-12-14 14:07 understand recorded (the user's signature over the risks and this understanding is dropped)
