@@ -8,3 +8,4 @@
 - 2026-12-14 13:50 task add no em-dash and no workflow change
 - 2026-12-14 13:50 task change no em-dash and no workflow change
 - 2026-12-14 13:51 risk add "A checkout named keel, mission-control or surveyor whose origin is a fork or another owner, or an ivss-* repo, gets listed and its traces pushed" about inputs: task "trace carry section and hooks"
+- 2026-12-14 13:51 risk add "A tampered or truncated mission-control download is installed and run as root" about inputs: task "trace carry section and hooks"
