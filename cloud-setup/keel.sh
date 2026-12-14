@@ -89,8 +89,9 @@ fi
   cat > "$bin/mission-control-trace" <<'TRACE' &&
 #!/bin/bash
 # mission-control-trace start|carry: the cloud trace carry's Claude Code hooks, written by keel.sh.
-#   start  installs the latest innoVetHealth/mission-control release (SHA256SUMS.txt-checked) and lists
-#          the keel, mission-control and surveyor clones with tracing and text capture on.
+#   start  installs the newest public mission-control-vX.Y.Z release on innoVetHealth/keel-releases
+#          (SHA256SUMS.txt-checked) and lists the keel, mission-control and surveyor clones with
+#          tracing and text capture on.
 #   carry  runs mission-control carry and pushes each clone's mission-control/traces branch.
 # Does nothing unless CLAUDE_CODE_REMOTE=true. Always exits 0 and prints nothing: SessionStart
 # would add stdout to the session's context. It logs to MC_TRACE_LOG instead.
@@ -100,9 +101,10 @@ BIN=${MC_TRACE_BIN:-/usr/local/bin}
 LOG=${MC_TRACE_LOG:-/root/.cache/mission-control-trace.log}
 MC=$BIN/mission-control
 BR=mission-control/traces
-RELEASES=innoVetHealth/mission-control
+PUBLIC=innoVetHealth/keel-releases
+PUBLIC_GIT=${MC_TRACE_PUBLIC_GIT:-https://github.com/$PUBLIC} # trace_test.sh points it at a local repo
 ASSET=mission-control-linux-amd64
-export GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
+export GIT_TERMINAL_PROMPT=0
 
 log() { echo "$(date -u +%FT%TZ) $*"; }
 
@@ -127,32 +129,44 @@ repos() {
   done
 }
 
-# install_latest installs the latest release's linux binary to $MC, only when SHA256SUMS.txt
-# says it is OK, and skips the download when `mission-control version` already names that tag.
-# It uses gh api (REST) only: the cloud proxy refuses GraphQL, which gh release download uses.
+# installed <version> succeeds when `mission-control version` at $MC already names version (vX.Y.Z).
+installed() {
+  local have
+  [ -x "$MC" ] || return 1
+  have=$("$MC" version 2>/dev/null | awk '{print $2}')
+  [ "$have" = "$1" ] || [ "v$have" = "$1" ]
+}
+
+# install_latest installs the newest mission-control-vX.Y.Z release on the public $PUBLIC, the only
+# place mission-control publishes, with no GitHub credentials: git ls-remote names its tags and curl
+# downloads from github.com, which the cloud proxy lets through (it refuses unauthenticated
+# api.github.com). It never reads releases/latest, which is keel's build. The tag appears only once
+# the release is published with every file, since gh release create uploads to a draft first. It
+# installs only when SHA256SUMS.txt says the binary is OK, and skips the download when
+# `mission-control version` already names the tag's version.
 install_latest() {
-  local tag have tmp assets id n
-  tag=$(timeout 60 gh api "repos/$RELEASES/releases/latest" --jq .tag_name) && [ -n "$tag" ] ||
-    { log "start: gh could not read the latest $RELEASES release; mission-control not installed or updated"; return; }
-  if [ -x "$MC" ]; then
-    have=$("$MC" version 2>/dev/null | awk '{print $2}')
-    if [ "$have" = "$tag" ] || [ "v$have" = "$tag" ]; then log "start: mission-control $tag already installed"; return; fi
-  fi
-  tmp=$(mktemp -d) || return
-  if assets=$(timeout 60 gh api "repos/$RELEASES/releases/tags/$tag" --jq '.assets[] | "\(.id) \(.name)"') &&
-    ( # a subshell, so a failed download ends the loop, not the hook
+  local tag version tmp n
+  tag=$(timeout 30 git ls-remote --tags --refs "$PUBLIC_GIT" 'refs/tags/mission-control-v*' 2>/dev/null |
+    sed -n 's|^[0-9a-f]*\trefs/tags/||p' | grep -E '^mission-control-v[0-9]+\.[0-9]+\.[0-9]+$' |
+    sort -V | tail -n 1)
+  [ -n "$tag" ] || { log "start: no mission-control-v* release found on $PUBLIC"; return 1; }
+  version=${tag#mission-control-}
+  if installed "$version"; then log "start: mission-control $version already installed"; return 0; fi
+  tmp=$(mktemp -d) || return 1
+  if ( # a subshell, so a failed download ends the loop, not the hook
       for n in "$ASSET" SHA256SUMS.txt; do
-        id=$(awk -v n="$n" '$2 == n {print $1}' <<<"$assets") && [ -n "$id" ] &&
-          timeout 90 gh api -H "Accept: application/octet-stream" "repos/$RELEASES/releases/assets/$id" > "$tmp/$n" || exit 1
+        curl -fsSL --retry 2 --retry-max-time 40 --max-time 40 -o "$tmp/$n" "https://github.com/$PUBLIC/releases/download/$tag/$n" || exit 1
       done
     ) &&
     (cd "$tmp" && sha256sum -c --ignore-missing SHA256SUMS.txt) | grep -qx "$ASSET: OK" &&
     install -m 755 "$tmp/$ASSET" "$MC"; then
-    log "start: installed mission-control $tag at $MC"
-  else
-    log "start: mission-control $tag not installed: its download failed or did not match SHA256SUMS.txt"
+    log "start: installed mission-control $version from $PUBLIC at $MC"
+    rm -rf "$tmp"
+    return 0
   fi
+  log "start: mission-control $version from $PUBLIC not installed: its download failed or did not match SHA256SUMS.txt"
   rm -rf "$tmp"
+  return 1
 }
 
 start() {

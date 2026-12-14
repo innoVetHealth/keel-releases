@@ -1,6 +1,6 @@
 #!/bin/bash
-# Tests keel.sh's mission control trace carry section and the hook script it writes, with a fake gh
-# and a fake mission-control release on PATH, bare origins and a temp settings file. Everything lives
+# Tests keel.sh's mission control trace carry section and the hook script it writes, with a fake curl,
+# gh and mission-control release on PATH, a local stand-in for this repo's tags, bare origins and a temp settings file. Everything lives
 # under one temp folder: it never touches /root, /etc or /usr/local. Run: bash cloud-setup/trace_test.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -15,9 +15,10 @@ unset CLAUDE_CODE_REMOTE CLAUDE_PROJECT_DIR GH_TOKEN GITHUB_TOKEN
 export HOME=$T/home GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 export MC_TRACE_ETC=$T/etc MC_TRACE_BIN=$T/bin MC_TRACE_LOG=$T/log/trace.log SETTINGS=$T/settings.json
-export FAKE_STATE=$T/state FAKE_RELEASE=$T/release FAKE_TAG=v0.2.0
+export FAKE_STATE=$T/state FAKE_PUBLIC=$T/public-downloads
+export MC_TRACE_PUBLIC_GIT=$T/public.git
 export PATH=$T/fakes:$PATH
-mkdir -p "$HOME" "$FAKE_STATE" "$FAKE_RELEASE" "$T/fakes" "$T/checkouts" "$T/origins"
+mkdir -p "$HOME" "$FAKE_STATE" "$FAKE_PUBLIC" "$T/fakes" "$T/checkouts" "$T/origins"
 BR=mission-control/traces
 HOOK=$MC_TRACE_BIN/mission-control-trace
 MC=$MC_TRACE_BIN/mission-control
@@ -39,26 +40,33 @@ rm -f "$idx"
 commit=$(git -C "$r" commit-tree "$tree" ${tip:+-p "$tip"} -m "batch $name")
 git -C "$r" update-ref "$br" "$commit" "$tip"
 SH
-# gh: logs each call and answers only the REST calls the hook makes (the cloud proxy refuses GraphQL,
-# which gh release view and download use): the latest tag, the tag's assets, and an asset's bytes.
+# gh: logs each call and fails; the hook must never call it.
 cat > "$T/fakes/gh" <<'SH'
 #!/bin/bash
 echo "gh $*" >> "$FAKE_STATE/gh.calls"
-[ -z "${FAKE_GH_FAIL:-}" ] || { echo "gh: could not connect" >&2; exit 1; }
-[ "$1" = api ] || exit 1
-shift; [ "$1" != -H ] || shift 2
-case "$1" in
-  repos/innoVetHealth/mission-control/releases/latest) echo "$FAKE_TAG" ;;
-  repos/innoVetHealth/mission-control/releases/tags/"$FAKE_TAG") echo "11 mission-control-linux-amd64"; echo "12 SHA256SUMS.txt" ;;
-  repos/innoVetHealth/mission-control/releases/assets/11) cat "$FAKE_RELEASE/mission-control-linux-amd64" ;;
-  repos/innoVetHealth/mission-control/releases/assets/12) [ -z "${FAKE_NO_SUMS:-}" ] || { echo "gh: HTTP 404" >&2; exit 1; }; cat "$FAKE_RELEASE/SHA256SUMS.txt" ;;
-  *) exit 1 ;;
-esac
+exit 1
+SH
+# curl: logs each call and serves only github.com/innoVetHealth/keel-releases/releases/download/<tag>/<file>
+# from $FAKE_PUBLIC/<tag>/<file>, failing as curl -f does on a missing file or with FAKE_CURL_FAIL set.
+cat > "$T/fakes/curl" <<'SH'
+#!/bin/bash
+echo "curl $*" >> "$FAKE_STATE/curl.calls"
+[ -z "${FAKE_CURL_FAIL:-}" ] || { echo "curl: (6) Could not resolve host" >&2; exit 6; }
+out= url=
+while [ $# -gt 0 ]; do
+  case $1 in -o) out=$2; shift 2 ;; --retry|--retry-max-time|--max-time) shift 2 ;; -*) shift ;; *) url=$1; shift ;; esac
+done
+pre=https://github.com/innoVetHealth/keel-releases/releases/download/
+case $url in "$pre"*) f=$FAKE_PUBLIC/${url#"$pre"} ;; *) exit 22 ;; esac
+[ -f "$f" ] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }
+cp "$f" "$out"
 SH
 # The fake mission-control release binary: version names the tag it was built for; project add
 # records the repo; carry writes $FAKE_BATCH to each recorded repo and, with $FAKE_RACE_CLONE set,
 # has that other clone push a batch to origin first, so this carry's push is rejected once.
-make_release() { # make_release <tag> good|bad
+make_release() { # make_release <tag> good|bad <dir>: writes the release's binary and SHA256SUMS.txt in dir
+  local FAKE_RELEASE=$3
+  mkdir -p "$FAKE_RELEASE"
   cat > "$FAKE_RELEASE/mission-control-linux-amd64" <<SH
 #!/bin/bash
 echo "mission-control \$*" >> "\$FAKE_STATE/mc.calls"
@@ -97,10 +105,19 @@ make_repo innoVetHealth keel
 make_repo innoVetHealth mission-control
 make_repo someone-else surveyor
 make_repo innoVetHealth ivss
+# keel-releases' public repo, as git ls-remote reads it; publish_public tags it and serves the tag's files.
+git init -q --bare "$MC_TRACE_PUBLIC_GIT"
+pub=$T/public-work
+git clone -q "$MC_TRACE_PUBLIC_GIT" "$pub" 2>/dev/null
+git -C "$pub" commit -q --allow-empty -m init
+git -C "$pub" push -q origin HEAD
+publish_public() { # publish_public <tag> good|bad|none: none tags with no files, as a release not yet uploaded
+  [ "$2" = none ] || make_release "${1#mission-control-}" "$2" "$FAKE_PUBLIC/$1"
+  git -C "$pub" tag "$1" && git -C "$pub" push -q origin "$1"
+}
 origin_batches() { # origin_batches <owner/name>: the batch files on origin's mission-control/traces
   git -C "$T/origins/$1.git" ls-tree --name-only "$BR:batches" 2>/dev/null | tr '\n' ' '
 }
-gh_downloads() { grep -c 'releases/assets/11' "$FAKE_STATE/gh.calls" 2>/dev/null; }
 
 # --- keel.sh's section, run twice ---
 section=$T/section.sh
@@ -144,39 +161,58 @@ check "without CLAUDE_CODE_REMOTE gh is never called" test ! -e "$FAKE_STATE/gh.
 check "without CLAUDE_CODE_REMOTE nothing is installed" test ! -e "$MC"
 export CLAUDE_CODE_REMOTE=true
 
-# --- a failing gh installs nothing and lists nothing ---
-make_release v0.2.0 good
-out=$(FAKE_GH_FAIL=1 "$HOOK" start </dev/null); s1=$?
-check "with a failing gh start exits 0 and prints nothing" test "$s1:$out" = "0:"
-check "with a failing gh nothing is installed" test ! -e "$MC"
+# --- with no public release start installs nothing and lists nothing ---
+out=$("$HOOK" start </dev/null); s1=$?
+check "with no public release start exits 0 and prints nothing" test "$s1:$out" = "0:"
+check "with no public release start logs that none was found" \
+  grep -q 'no mission-control-v\* release found on innoVetHealth/keel-releases' "$MC_TRACE_LOG"
+check "with no public release nothing is installed" test ! -e "$MC"
 FAKE_BATCH=x.json "$HOOK" carry </dev/null
-check "with a failing gh carry exits 0 and pushes nothing" test "$?:$(origin_batches innoVetHealth/keel)" = "0:"
+check "with no binary carry exits 0 and pushes nothing" test "$?:$(origin_batches innoVetHealth/keel)" = "0:"
 
 # --- start checks SHA256SUMS.txt before installing ---
-make_release v0.2.0 good
+publish_public mission-control-v0.9.0 good
+publish_public mission-control-v0.10.0 good
+publish_public mission-control-v99.0.0-rc1 none
+publish_public mission-control-latest none
+publish_public build-0123456789 none
 mkdir -p "$T/tmp"; : > "$MC_TRACE_LOG"
-FAKE_NO_SUMS=1 TMPDIR=$T/tmp "$HOOK" start </dev/null; s1=$?
-check "when an asset download fails start exits 0" test "$s1" = 0
-check "when an asset download fails start logs that nothing was installed" grep -q 'not installed' "$MC_TRACE_LOG"
-check "when an asset download fails start leaves no temp folder" test -z "$(ls -A "$T/tmp")"
-check "when an asset download fails nothing is installed" test ! -e "$MC"
-make_release v0.2.0 bad
-"$HOOK" start </dev/null
-check "start installs nothing when the binary does not match SHA256SUMS.txt" test ! -e "$MC"
-make_release v0.2.0 good
-: > "$FAKE_STATE/gh.calls"
-out=$("$HOOK" start </dev/null)
-check "start prints nothing to the session" test -z "$out"
-check "start downloads the latest release from innoVetHealth/mission-control" \
-  grep -q 'api -H Accept: application/octet-stream repos/innoVetHealth/mission-control/releases/assets/11' "$FAKE_STATE/gh.calls"
-check "start installs the binary that matches SHA256SUMS.txt" cmp -s "$MC" "$FAKE_RELEASE/mission-control-linux-amd64"
+FAKE_CURL_FAIL=1 TMPDIR=$T/tmp "$HOOK" start </dev/null; s1=$?
+check "when a download fails start exits 0" test "$s1" = 0
+check "when a download fails start logs that nothing was installed" grep -q 'v0.10.0 from innoVetHealth/keel-releases not installed' "$MC_TRACE_LOG"
+check "when a download fails start leaves no temp folder" test -z "$(ls -A "$T/tmp")"
+check "when a download fails nothing is installed" test ! -e "$MC"
+MC_TRACE_PUBLIC_GIT=$T/no-such-repo.git "$HOOK" start </dev/null
+check "when keel-releases cannot be read nothing is installed" test ! -e "$MC"
+
+# --- start installs the newest public release, with no gh and never through releases/latest ---
+: > "$FAKE_STATE/curl.calls"
+out=$("$HOOK" start </dev/null); s1=$?
+check "start exits 0 and prints nothing to the session" test "$s1:$out" = "0:"
+check "start installs the newest mission-control-vX.Y.Z by version order, not v0.9.0 or a malformed tag" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.10.0/mission-control-linux-amd64"
+check "start downloads from keel-releases' release URL for that tag" \
+  grep -q 'https://github.com/innoVetHealth/keel-releases/releases/download/mission-control-v0.10.0/mission-control-linux-amd64' "$FAKE_STATE/curl.calls"
 check "start lists only the innoVetHealth keel and mission-control clones, with --trace --capture" \
   test "$(grep 'project add' "$FAKE_STATE/mc.calls" | sort | tr '\n' '|')" \
   = "mission-control project add $T/checkouts/keel --trace --capture|mission-control project add $T/checkouts/mission-control --trace --capture|"
+: > "$FAKE_STATE/curl.calls"
 "$HOOK" start </dev/null
-check "start skips the download when the installed version is the latest tag" test "$(gh_downloads)" = 1
-FAKE_TAG=v0.3.0 "$HOOK" start </dev/null
-check "start downloads again when a newer tag is out" test "$(gh_downloads)" = 2
+check "start skips the download when v0.10.0 is installed" test ! -s "$FAKE_STATE/curl.calls"
+publish_public mission-control-v0.11.0 bad
+"$HOOK" start </dev/null
+check "a newer binary that does not match SHA256SUMS.txt is not installed and the installed one stays" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.10.0/mission-control-linux-amd64"
+publish_public mission-control-v0.12.0 good
+"$HOOK" start </dev/null
+check "start downloads again when a newer good tag is out" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.12.0/mission-control-linux-amd64"
+check "the hook never calls gh" test ! -e "$FAKE_STATE/gh.calls"
+check "no download names releases/latest, which is keel's build" \
+  sh -c '! grep -q "releases/latest" "$1"' _ "$FAKE_STATE/curl.calls"
+check "keel.sh's hook names no releases/latest and no gh" \
+  sh -c '! sed -n "/^cat > .*mission-control-trace.*TRACE/,/^TRACE\$/p" "$1" | grep -qE "releases/latest|(^|[^a-z])gh "' _ "$here/keel.sh"
+sort -u "$FAKE_STATE/projects" -o "$FAKE_STATE/projects"
 
 # --- start finds the clones from CLAUDE_PROJECT_DIR's parent when no folder was recorded ---
 : > "$FAKE_STATE/projects"
