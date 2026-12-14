@@ -29,6 +29,9 @@ mission:
         - risk: README still says keel.sh holds only installs, and omits the new hooks, the on-switch and the binary's access limit
           about: docs
           task: README documents the trace carry
+        - risk: The hook script lives inside a heredoc in keel.sh, so an agent can't find it by file name or test it alone
+          about: legibility
+          accept: keel.sh is the one file the stub downloads; adding a second file needs a stub change for every environment. The heredoc is marked by a comment naming /usr/local/bin/mission-control-trace, and trace_test.sh, beside it, runs it with one command
     tasks:
         - name: trace carry section and hooks
           scenario: Given a checkouts folder holding keel, mission-control and surveyor clones (one with a non-innoVetHealth origin) plus an ivss repo, a fake gh and a fake mission-control on PATH, and a settings file, When trace_test.sh runs keel.sh's trace section and then the hook it writes (start, then carry), Then the settings file gains MISSION_CONTROL_TRACE_CARRY=on, SessionStart, Stop and SessionEnd hooks and the push allow rules once each even after two runs; start installs the binary only when it matches SHA256SUMS.txt and lists with --trace --capture only the innoVetHealth keel, mission-control and surveyor clones; carry pushes mission-control/traces to origin and, when another clone pushed first, replays its batch files onto origin's tip so origin keeps both; with CLAUDE_CODE_REMOTE unset or a failing gh every step does nothing and exits 0
