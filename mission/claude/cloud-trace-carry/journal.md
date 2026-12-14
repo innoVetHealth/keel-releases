@@ -11,3 +11,4 @@
 - 2026-12-14 13:51 risk add "A tampered or truncated mission-control download is installed and run as root" about inputs: task "trace carry section and hooks"
 - 2026-12-14 13:51 risk add "gh release download fails (mission-control not attached to the session, network, rate limit) and the hook errors, delays or blocks session start" about failures: task "trace carry section and hooks"
 - 2026-12-14 13:51 risk add "Two carries overlap (Stop then SessionEnd) or another clone pushed mission-control/traces first, so the push is rejected and batches stay only in the container" about failures: task "trace carry section and hooks"
+- 2026-12-14 13:51 risk add "A hook exits 2 on Stop, which would send Claude back to work in a loop, or any step fails under set -e and stops the rest of keel.sh" about failures: task "trace carry section and hooks"
