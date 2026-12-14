@@ -96,7 +96,7 @@ mission:
             - cloud-setup/trace_test.sh
           checks:
             - run: bash -n cloud-setup/keel.sh && bash -n cloud-setup/trace_test.sh
-              passed: db0ead1f54522693cdfe9cc81528bda98dd6712b52dd4b97695f40a9aa2066f2
+              passed: db1bce7b8a579dd48fe1a137bf1c673714f8b84ca5153a3df0b4af24a515ce18
           approved: 0e52da5489d782d4735056d6135e7f005205116c5c54a8189f08f57593a4e999
           passes: true
         - name: no em-dash and no workflow change
