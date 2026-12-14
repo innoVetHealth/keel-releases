@@ -56,5 +56,5 @@ Known limits:
 - The binary installs only in sessions with mission-control attached, because `gh` reaches a private repo only then. Elsewhere the carry is off, and the log says so.
 - mission-control traces a session only when its working directory is a listed clone (it matches the transcript's cwd exactly). A session started above the clones runs the hook, but its traces are not carried.
 - The hook downloads with `gh api` (REST): the cloud proxy refuses GraphQL, which `gh release download` uses.
-- A `Stop` carry has 120 seconds for every traced repo's fetch and push; on a slow proxy it can be cut short, and its commits go with the next carry.
+- A `Stop` carry has 120 seconds in all, for the lock wait, `mission-control carry` and every traced repo's fetch and push; on a slow proxy it can be cut short, and its commits go with the next carry (which may first wait for, or skip past, a lock the cut-short run's `mission-control carry` still holds).
 - At `SessionEnd` the session's git proxy may already be gone (seen in a `claude -p` run), so that run's fetch and push can fail; the commits wait for the next session's carry in the same container, or are lost with it.
