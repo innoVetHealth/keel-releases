@@ -35,3 +35,4 @@
 - 2026-12-14 13:53 approved trace carry section and hooks: fails now, model opus
 - 2026-12-14 13:53 approved shell syntax lint: passes now, model haiku
 - 2026-12-14 13:53 approve finished: 0 not approved
+- 2026-12-14 13:53 phase design -> build
