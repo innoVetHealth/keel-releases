@@ -41,5 +41,13 @@ mission:
           checks:
             - run: bash -n cloud-setup/keel.sh && bash -n cloud-setup/trace_test.sh
           passes: false
+        - name: no em-dash and no workflow change
+          scenario: Given the mission's diff against origin/main, When it is checked, Then no file under cloud-setup holds an em-dash and nothing under .github/workflows changed
+          phase: check
+          model: haiku
+          goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
+          checks:
+            - run: git diff --quiet origin/main -- .github/workflows && ! grep -rn $'\u2014' cloud-setup
+          passes: false
 work_type: ""
 phase: design
