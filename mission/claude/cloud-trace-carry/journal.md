@@ -45,3 +45,5 @@
 - 2026-12-14 14:03 guard github-writes-need-yes held Bash for the user's yes
 - 2026-12-14 14:04 done trace carry section and hooks passed
 - 2026-12-14 14:04 done shell syntax lint passed
+- 2026-12-14 14:05 guard no-force-push denied Bash
+- 2026-12-14 14:06 done trace carry section and hooks passed

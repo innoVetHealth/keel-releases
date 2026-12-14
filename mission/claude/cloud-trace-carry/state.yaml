@@ -70,7 +70,7 @@ mission:
             - cloud-setup/trace_test.sh
           checks:
             - run: bash cloud-setup/trace_test.sh
-              passed: 1e24fc9425ad5fbf9be1cfe34d11dac7de0e18a86160d7092fbbd8cc8e421e4d
+              passed: b7622cbfee4fc60d5ead1d27f2735f590f3a38b182766b846573ae3226e3ec1a
           approved: 368193a561f339c0d1886d001c4d22307ad4da57a3634e1d2ceab62e31be44d6
           passes: true
         - name: README documents the trace carry
