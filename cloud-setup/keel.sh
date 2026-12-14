@@ -151,7 +151,7 @@ install_latest() {
   local tags tag version tmp n
   tags=$(timeout 30 git ls-remote --tags --refs "$PUBLIC_GIT" 'refs/tags/mission-control-*' 2>/dev/null |
     sed -n 's|^[0-9a-f]*\trefs/tags/||p')
-  tag=$(printf '%s\n' "$tags" | grep -E '^mission-control-main-[0-9]+-[0-9a-f]+$' | sort -t- -k4,4n | tail -n 1)
+  tag=$(printf '%s\n' "$tags" | grep -E '^mission-control-main-[0-9]+-[0-9a-f]{7,40}$' | sort -t- -k4,4n | tail -n 1)
   [ -n "$tag" ] ||
     tag=$(printf '%s\n' "$tags" | grep -E '^mission-control-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
   [ -n "$tag" ] || { log "start: no mission-control release found on $PUBLIC"; return 1; }

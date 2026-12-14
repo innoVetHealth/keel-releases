@@ -212,9 +212,10 @@ publish_public mission-control-main-9-0123456789 good
 publish_public mission-control-main-10-abcdef0123 good
 publish_public mission-control-main-11-deadbeef0x none
 publish_public mission-control-main-12 none
+publish_public mission-control-main-99-a none
 publish_public build-9999999999 none
 "$HOOK" start </dev/null
-check "start installs the per-merge release with the largest N (10 sorts above 9), not v0.12.0 or a malformed main tag" \
+check "start installs the per-merge release with the largest N (10 sorts above 9), not v0.12.0, a malformed main tag or one with a hex part under 7" \
   cmp -s "$MC" "$FAKE_PUBLIC/mission-control-main-10-abcdef0123/mission-control-linux-amd64"
 : > "$FAKE_STATE/curl.calls"
 "$HOOK" start </dev/null
