@@ -3,3 +3,4 @@
 - 2026-12-14 13:45 keel's own files stay uncommitted on claude/cloud-trace-carry: commit .claude/settings.json, .github/hooks/keel.json, .github/workflows/keel-merge-claims.yml where you want them
 - 2026-12-14 13:45 started empty: no mission has shipped
 - 2026-12-14 13:50 task add trace carry section and hooks
+- 2026-12-14 13:50 task add README documents the trace carry

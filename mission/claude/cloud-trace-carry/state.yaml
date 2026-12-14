@@ -19,5 +19,16 @@ mission:
           checks:
             - run: bash cloud-setup/trace_test.sh
           passes: false
+        - name: README documents the trace carry
+          scenario: Given the product owner reading cloud-setup/README.md to change the keel environment, When they look for the trace carry, Then a short section (under 25 lines, in the style of the existing README) says which repos are traced, where the data lands, how the binary is installed and why, the on-switch, when the carry runs and pushes, what they must set or paste, and the known limits
+          phase: build
+          model: sonnet
+          goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
+          touches:
+            - cloud-setup/README.md
+          after: trace carry section and hooks
+          checks:
+            - run: grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md
+          passes: false
 work_type: ""
 phase: design
