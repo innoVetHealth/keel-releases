@@ -89,7 +89,7 @@ fi
   cat > "$bin/mission-control-trace" <<'TRACE' &&
 #!/bin/bash
 # mission-control-trace start|carry: the cloud trace carry's Claude Code hooks, written by keel.sh.
-#   start  installs the newest public mission-control-vX.Y.Z release on innoVetHealth/keel-releases
+#   start  installs the newest public mission-control release (main-<N>-<sha>, else vX.Y.Z) on keel-releases
 #          (SHA256SUMS.txt-checked) and lists the keel, mission-control and surveyor clones with
 #          tracing and text capture on.
 #   carry  runs mission-control carry and pushes each clone's mission-control/traces branch.
@@ -129,7 +129,8 @@ repos() {
   done
 }
 
-# installed <version> succeeds when `mission-control version` at $MC already names version (vX.Y.Z).
+# installed <version> succeeds when `mission-control version` at $MC already names version (vX.Y.Z or
+# main-<N>-<sha>).
 installed() {
   local have
   [ -x "$MC" ] || return 1
@@ -137,19 +138,23 @@ installed() {
   [ "$have" = "$1" ] || [ "v$have" = "$1" ]
 }
 
-# install_latest installs the newest mission-control-vX.Y.Z release on the public $PUBLIC, the only
-# place mission-control publishes, with no GitHub credentials: git ls-remote names its tags and curl
+# install_latest installs the newest mission-control release on the public $PUBLIC, the only place
+# mission-control publishes: the per-merge mission-control-main-<N>-<sha> with the largest N (N is the
+# commit count of main, so it grows with every merge), else, while there is none, the newest
+# mission-control-vX.Y.Z by version order. It needs no GitHub credentials: git ls-remote names its tags and curl
 # downloads from github.com, which the cloud proxy lets through (it refuses unauthenticated
 # api.github.com). It never reads releases/latest, which is keel's build. The tag appears only once
 # the release is published with every file, since gh release create uploads to a draft first. It
 # installs only when SHA256SUMS.txt says the binary is OK, and skips the download when
 # `mission-control version` already names the tag's version.
 install_latest() {
-  local tag version tmp n
-  tag=$(timeout 30 git ls-remote --tags --refs "$PUBLIC_GIT" 'refs/tags/mission-control-v*' 2>/dev/null |
-    sed -n 's|^[0-9a-f]*\trefs/tags/||p' | grep -E '^mission-control-v[0-9]+\.[0-9]+\.[0-9]+$' |
-    sort -V | tail -n 1)
-  [ -n "$tag" ] || { log "start: no mission-control-v* release found on $PUBLIC"; return 1; }
+  local tags tag version tmp n
+  tags=$(timeout 30 git ls-remote --tags --refs "$PUBLIC_GIT" 'refs/tags/mission-control-*' 2>/dev/null |
+    sed -n 's|^[0-9a-f]*\trefs/tags/||p')
+  tag=$(printf '%s\n' "$tags" | grep -E '^mission-control-main-[0-9]+-[0-9a-f]{7,40}$' | sort -t- -k4,4n | tail -n 1)
+  [ -n "$tag" ] ||
+    tag=$(printf '%s\n' "$tags" | grep -E '^mission-control-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+  [ -n "$tag" ] || { log "start: no mission-control release found on $PUBLIC"; return 1; }
   version=${tag#mission-control-}
   if installed "$version"; then log "start: mission-control $version already installed"; return 0; fi
   tmp=$(mktemp -d) || return 1
