@@ -1,0 +1,5 @@
+when,seconds,result,branch,command,by
+2026-12-14T13:52:43Z,0.003,failed,claude/cloud-trace-carry,bash cloud-setup/trace_test.sh,approve
+2026-12-14T13:52:43Z,0.002,failed,claude/cloud-trace-carry,grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md,approve
+2026-12-14T13:52:43Z,0.004,failed,claude/cloud-trace-carry,bash -n cloud-setup/keel.sh && bash -n cloud-setup/trace_test.sh,approve
+2026-12-14T13:52:43Z,0.005,passed,claude/cloud-trace-carry,"git diff --quiet origin/main -- .github/workflows && ! grep -rn ""$(printf '\342\200\224')"" cloud-setup",approve

@@ -1,12 +1,10 @@
 mission:
     goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
     out_of_scope: ""
+    model_ceiling: opus
     goal_set: "2026-12-14T13:45:24.555141298Z"
     id: 261dc55bd43677d567cc3ee8becb58c4
     gone_at_goal_recorded: true
-    proposed:
-        work_type: application
-        model_ceiling: opus
     understanding:
         text: |-
             # Cloud trace carry for the keel environment
@@ -60,6 +58,7 @@ mission:
         - risk: Text in the carried traces (once the masked-text release ships) reaches git in three private repos
           about: inputs
           accept: The product owner accepted on 2026-12-14 that trace data, text included, lands on mission-control/traces of those three private repos; the carry masks SSNs and ICNs
+    risks_seen: bd5c96f2692ac973dc0fc6dcde673264097a9131fa6a6fbcc9fa36c8af712ff5
     tasks:
         - name: trace carry section and hooks
           scenario: Given a checkouts folder holding keel, mission-control and surveyor clones (one with a non-innoVetHealth origin) plus an ivss repo, a fake gh and a fake mission-control on PATH, and a settings file, When trace_test.sh runs keel.sh's trace section and then the hook it writes (start, then carry), Then the settings file gains MISSION_CONTROL_TRACE_CARRY=on, SessionStart, Stop and SessionEnd hooks and the push allow rules once each even after two runs; start installs the binary only when it matches SHA256SUMS.txt and lists with --trace --capture only the innoVetHealth keel, mission-control and surveyor clones; carry pushes mission-control/traces to origin and, when another clone pushed first, replays its batch files onto origin's tip so origin keeps both; with CLAUDE_CODE_REMOTE unset or a failing gh every step does nothing and exits 0
@@ -82,6 +81,7 @@ mission:
           after: trace carry section and hooks
           checks:
             - run: grep -q 'mission-control/traces' cloud-setup/README.md && grep -q 'MISSION_CONTROL_TRACE_CARRY' cloud-setup/README.md
+          approved: f136bec188d3c38c33db1d02790e6b2beb9ca7aa56995bf8e0f99527574b928f
           passes: false
         - name: shell syntax lint
           scenario: Given keel.sh and trace_test.sh, When bash parses them without running them, Then neither has a syntax error (shellcheck is not installed here and installing it is outside the mission)
@@ -101,6 +101,9 @@ mission:
           goal: 'Cloud sessions in the keel environment carry their traces, text included, to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only: keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
           checks:
             - run: git diff --quiet origin/main -- .github/workflows && ! grep -rn "$(printf '\342\200\224')" cloud-setup
+              passed: dc3c2097a655886b4d1b7db7900dc5fd6338f1ee4ba50bd1f54822b812d39bc5
+          approved: 22749c9af499dc63345bf196be2c1414e47ecee7196b16e8c72bfd1cf87cd207
           passes: false
-work_type: ""
+work_type: application
 phase: design
+signer: 137f0c8c2be6

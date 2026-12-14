@@ -17,3 +17,14 @@
 - 2026-12-14 13:51 risk add "The hook script lives inside a heredoc in keel.sh, so an agent can't find it by file name or test it alone" about legibility: no task: keel.sh is the one file the stub downloads; adding a second file needs a stub change for every environment. The heredoc is marked by a comment naming /usr/local/bin/mission-control-trace, and trace_test.sh, beside it, runs it with one command
 - 2026-12-14 13:51 risk add "Text in the carried traces (once the masked-text release ships) reaches git in three private repos" about inputs: no task: The product owner accepted on 2026-12-14 that trace data, text included, lands on mission-control/traces of those three private repos; the carry masks SSNs and ICNs
 - 2026-12-14 13:51 understand recorded
+- 2026-12-14 13:51 guard keel-question-printout denied AskUserQuestion for task-approve
+- 2026-12-14 13:52 recorded the user's yes to a command for session b2811baa-5aa2-51ab-b76b-17ce583b38e7
+- 2026-12-14 13:52 user ask task-approve allowed Bash on the user's yes
+- 2026-12-14 13:52 set work-type: application
+- 2026-12-14 13:52 set model-ceiling: opus
+- 2026-12-14 13:52 approve started: 4 tasks
+- 2026-12-14 13:52 approve trace carry section and hooks refused: its check did not run (the shell found no such command: bash: cloud-setup/trace_test.sh: No such file or directory); fix it with keel task change
+- 2026-12-14 13:52 approved README documents the trace carry: fails now, model sonnet
+- 2026-12-14 13:52 approve shell syntax lint refused: its check did not run (the shell found no such command: bash: cloud-setup/trace_test.sh: No such file or directory); fix it with keel task change
+- 2026-12-14 13:52 approved no em-dash and no workflow change: passes now, model haiku
+- 2026-12-14 13:52 approve finished: 2 not approved
