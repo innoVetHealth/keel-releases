@@ -165,7 +165,7 @@ export CLAUDE_CODE_REMOTE=true
 out=$("$HOOK" start </dev/null); s1=$?
 check "with no public release start exits 0 and prints nothing" test "$s1:$out" = "0:"
 check "with no public release start logs that none was found" \
-  grep -q 'no mission-control-v\* release found on innoVetHealth/keel-releases' "$MC_TRACE_LOG"
+  grep -q 'no mission-control release found on innoVetHealth/keel-releases' "$MC_TRACE_LOG"
 check "with no public release nothing is installed" test ! -e "$MC"
 FAKE_BATCH=x.json "$HOOK" carry </dev/null
 check "with no binary carry exits 0 and pushes nothing" test "$?:$(origin_batches innoVetHealth/keel)" = "0:"
@@ -207,6 +207,26 @@ publish_public mission-control-v0.12.0 good
 "$HOOK" start </dev/null
 check "start downloads again when a newer good tag is out" \
   cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.12.0/mission-control-linux-amd64"
+# --- per-merge mission-control-main-<N>-<sha> releases win over v*, by N as a number ---
+publish_public mission-control-main-9-0123456789 good
+publish_public mission-control-main-10-abcdef0123 good
+publish_public mission-control-main-11-deadbeef0x none
+publish_public mission-control-main-12 none
+publish_public build-9999999999 none
+"$HOOK" start </dev/null
+check "start installs the per-merge release with the largest N (10 sorts above 9), not v0.12.0 or a malformed main tag" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-main-10-abcdef0123/mission-control-linux-amd64"
+: > "$FAKE_STATE/curl.calls"
+"$HOOK" start </dev/null
+check "start skips the download when main-10-abcdef0123 is installed" test ! -s "$FAKE_STATE/curl.calls"
+publish_public mission-control-main-13-1111111111 bad
+"$HOOK" start </dev/null
+check "a newer per-merge binary that does not match SHA256SUMS.txt is not installed and main-10 stays" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-main-10-abcdef0123/mission-control-linux-amd64"
+publish_public mission-control-v0.13.0 good
+"$HOOK" start </dev/null
+check "a later v* milestone does not replace the newest per-merge release" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-main-10-abcdef0123/mission-control-linux-amd64"
 check "the hook never calls gh" test ! -e "$FAKE_STATE/gh.calls"
 check "no download names releases/latest, which is keel's build" \
   sh -c '! grep -q "releases/latest" "$1"' _ "$FAKE_STATE/curl.calls"
