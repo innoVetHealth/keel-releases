@@ -2,7 +2,10 @@ mission:
     goal: 'Cloud sessions in the keel environment carry their traces to mission-control/traces for innoVetHealth/keel, mission-control and surveyor only, listed with text capture on so masked text is carried once a mission-control release carries it (v0.1.0 carries metadata only): keel.sh section plus session hooks that install the private mission-control binary, list the three repos, run the carry and allow its push, proven end to end, PR left for the product owner to merge'
     out_of_scope: ""
     model_ceiling: opus
-    briefed:
+    reviewed_at: 2065669fffadfe76f0db9c6abb5ac3de177598e0
+    reviewed_base: 6e82da903184005fe84029945ae6efa80bc41437
+    reviewed_through: inputs, failures, callers, docs, legibility
+    seen:
         tree: 298ec51dc2b811e6d47070f14cf27234636c9b97
         read: 298ec51dc2b811e6d47070f14cf27234636c9b97
         base: 6e82da903184005fe84029945ae6efa80bc41437
@@ -11,15 +14,30 @@ mission:
         reviewers:
             - goal fidelity, inputs, failures
             - callers, docs, legibility, wording and tests
-    fix_briefs:
-        - file: finding-fail-open-install-latest-s-asset-loop-7f96c52f.md
-          title: 'fail-open: install_latest''s asset loop runs in the hook''s own shell with ||...'
-          at: "2026-12-14T14:12:15Z"
-          agent: keel-application
+    rounds: 1
+    found: code
     goal_set: "2026-12-14T13:45:24.555141298Z"
     id: 261dc55bd43677d567cc3ee8becb58c4
     pre_reword_goal_key: 55ebdebd
     gone_at_goal_recorded: true
+    findings:
+        - round: 1
+          kind: fail-open
+          text: install_latest's asset loop ran in the hook's own shell with || exit 1, so a gh failure on an asset download made start exit 1, log nothing, leave its temp folder and skip project add; fixed by running the loop in a subshell; trace_test.sh's new FAKE_NO_SUMS block (exits 0, logs not installed, TMPDIR empty, no binary) killed the mutant that turned the subshell back into braces
+        - round: 1
+          kind: goal
+          text: the goal asked for traces with text, but mission-control v0.1.0's carry has no text field; settled by the user's goal reword (text arrives with a mission-control release, keel.sh already lists with --capture and installs the latest); no test can show it in this repo
+        - round: 1
+          kind: other
+          text: sync left its temp index file in /tmp when read-tree or update-index failed; fixed by removing it before each early return; no test could show it without making git fail on a temp index
+        - round: 1
+          kind: matcher-shape
+          text: repos() matches any origin URL ending in innoVetHealth/<name>, whatever the host; left as is because anchoring the host would break the cloud proxy's URL, and every clone in a cloud session comes from GitHub
+          minor: true
+        - round: 1
+          kind: other
+          text: 'a synchronous Stop with 60s fetch and push timeouts per repo can pass its 120s limit on a slow proxy with three repos; left as is: every ref move is atomic, so a killed carry leaves its commits for the next carry; recorded as a known limit'
+          minor: true
     understanding:
         text: |-
             # Cloud trace carry for the keel environment
