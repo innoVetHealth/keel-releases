@@ -138,10 +138,12 @@ install_latest() {
   fi
   tmp=$(mktemp -d) || return
   if assets=$(timeout 60 gh api "repos/$RELEASES/releases/tags/$tag" --jq '.assets[] | "\(.id) \(.name)"') &&
-    for n in "$ASSET" SHA256SUMS.txt; do
-      id=$(awk -v n="$n" '$2 == n {print $1}' <<<"$assets") && [ -n "$id" ] &&
-        timeout 90 gh api -H "Accept: application/octet-stream" "repos/$RELEASES/releases/assets/$id" > "$tmp/$n" || exit 1
-    done &&
+    ( # a subshell, so a failed download ends the loop, not the hook
+      for n in "$ASSET" SHA256SUMS.txt; do
+        id=$(awk -v n="$n" '$2 == n {print $1}' <<<"$assets") && [ -n "$id" ] &&
+          timeout 90 gh api -H "Accept: application/octet-stream" "repos/$RELEASES/releases/assets/$id" > "$tmp/$n" || exit 1
+      done
+    ) &&
     (cd "$tmp" && sha256sum -c --ignore-missing SHA256SUMS.txt) | grep -qx "$ASSET: OK" &&
     install -m 755 "$tmp/$ASSET" "$MC"; then
     log "start: installed mission-control $tag at $MC"
