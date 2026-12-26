@@ -89,12 +89,13 @@ fi
   cat > "$bin/mission-control-trace" <<'TRACE' &&
 #!/bin/bash
 # mission-control-trace start|carry: the cloud trace carry's Claude Code hooks, written by keel.sh.
-#   start  installs the newest public mission-control release (main-<N>-<sha>, else vX.Y.Z) on keel-releases
+#   start  installs the newest public mission-control release (vX.Y.Z from v0.3.0, else main-<N>-<sha>) on keel-releases
 #          (SHA256SUMS.txt-checked) and lists the keel, mission-control and surveyor clones with
 #          tracing and text capture on.
 #   carry  runs mission-control carry and pushes each clone's mission-control/traces branch.
-# Does nothing unless CLAUDE_CODE_REMOTE=true. Always exits 0 and prints nothing: SessionStart
-# would add stdout to the session's context. It logs to MC_TRACE_LOG instead.
+# Does nothing unless CLAUDE_CODE_REMOTE=true. Always exits 0 and logs to MC_TRACE_LOG. start prints
+# nothing, since SessionStart would add stdout to the session's context; carry prints only a
+# systemMessage, which Claude Code shows the user, when mission-control carry fails.
 set -o pipefail
 ETC=${MC_TRACE_ETC:-/etc/mission-control-trace}
 BIN=${MC_TRACE_BIN:-/usr/local/bin}
@@ -139,21 +140,26 @@ installed() {
 }
 
 # install_latest installs the newest mission-control release on the public $PUBLIC, the only place
-# mission-control publishes: the per-merge mission-control-main-<N>-<sha> with the largest N (N is the
-# commit count of main, so it grows with every merge), else, while there is none, the newest
-# mission-control-vX.Y.Z by version order. It needs no GitHub credentials: git ls-remote names its tags and curl
+# mission-control publishes: the newest mission-control-vX.Y.Z by version order from v0.3.0 on, else the
+# per-merge mission-control-main-<N>-<sha> with the largest N (N is the commit count of main), else the
+# newest older v*. Per-merge releases stopped at main-730, which is newer than v0.2.0 and older than any
+# later v*. It needs no GitHub credentials: git ls-remote names its tags and curl
 # downloads from github.com, which the cloud proxy lets through (it refuses unauthenticated
 # api.github.com). It never reads releases/latest, which is keel's build. The tag appears only once
 # the release is published with every file, since gh release create uploads to a draft first. It
 # installs only when SHA256SUMS.txt says the binary is OK, and skips the download when
 # `mission-control version` already names the tag's version.
 install_latest() {
-  local tags tag version tmp n
+  local tags tag newer version tmp n
   tags=$(timeout 30 git ls-remote --tags --refs "$PUBLIC_GIT" 'refs/tags/mission-control-*' 2>/dev/null |
     sed -n 's|^[0-9a-f]*\trefs/tags/||p')
   tag=$(printf '%s\n' "$tags" | grep -E '^mission-control-main-[0-9]+-[0-9a-f]{7,40}$' | sort -t- -k4,4n | tail -n 1)
-  [ -n "$tag" ] ||
-    tag=$(printf '%s\n' "$tags" | grep -E '^mission-control-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+  newer=$(printf '%s\n' "$tags" | grep -E '^mission-control-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+  case $newer in
+    '') ;;
+    mission-control-v0.[0-2].*) tag=${tag:-$newer} ;;
+    *) tag=$newer ;;
+  esac
   [ -n "$tag" ] || { log "start: no mission-control release found on $PUBLIC"; return 1; }
   version=${tag#mission-control-}
   if installed "$version"; then log "start: mission-control $version already installed"; return 0; fi
@@ -233,7 +239,13 @@ carry() {
   mapfile -t rs < <(repos)
   [ "${#rs[@]}" -gt 0 ] || { log "carry: no innoVetHealth keel, mission-control or surveyor clone found"; return; }
   for r in "${rs[@]}"; do sync "$r"; done
-  "$MC" carry || log "carry: mission-control carry exited $?; pushing what it wrote"
+  # Its own database, so a mission-control command run in the session, from a branch build too, cannot
+  # upgrade the file or read lines into it first (mission-control#106). mission-control's trace and
+  # capture commands find it by the mission-control-carry- prefix.
+  "$MC" carry --db "${XDG_DATA_HOME:-$HOME/.local/share}/mission-control/mission-control-carry-hook.db" 3>&- || {
+    log "carry: mission-control carry exited $?; pushing what it wrote"
+    echo '{"systemMessage":"Trace saving failed in this session. See /root/.cache/mission-control-trace.log"}' >&3
+  }
   for r in "${rs[@]}"; do
     push "$r" && continue
     log "carry: push from $r rejected or failed; fetching, replaying and pushing once more"
@@ -244,7 +256,8 @@ carry() {
 
 [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
-exec </dev/null >>"$LOG" 2>&1 || exec >/dev/null 2>&1
+# fd 3 keeps the hook's own stdout, for carry's systemMessage.
+exec 3>&1 </dev/null >>"$LOG" 2>&1 || exec >/dev/null 2>&1
 case ${1:-} in
   start) log "start"; start ;;
   carry) log "carry"; carry ;;

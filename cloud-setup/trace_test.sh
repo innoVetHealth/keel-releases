@@ -74,6 +74,7 @@ case "\$1" in
   version) echo "mission-control $1 deadbeef" ;;
   project) echo "\$3" >> "\$FAKE_STATE/projects" ;;
   carry)
+    [ -z "\${FAKE_CARRY_FAIL:-}" ] || exit 1
     while IFS= read -r r; do add-batch "\$r" "\$FAKE_BATCH"; done < "\$FAKE_STATE/projects"
     if [ -n "\${FAKE_RACE_CLONE:-}" ]; then
       git -C "\$FAKE_RACE_CLONE" fetch -q origin mission-control/traces
@@ -171,15 +172,15 @@ FAKE_BATCH=x.json "$HOOK" carry </dev/null
 check "with no binary carry exits 0 and pushes nothing" test "$?:$(origin_batches innoVetHealth/keel)" = "0:"
 
 # --- start checks SHA256SUMS.txt before installing ---
-publish_public mission-control-v0.9.0 good
-publish_public mission-control-v0.10.0 good
+publish_public mission-control-v0.1.9 good
+publish_public mission-control-v0.1.10 good
 publish_public mission-control-v99.0.0-rc1 none
 publish_public mission-control-latest none
 publish_public build-0123456789 none
 mkdir -p "$T/tmp"; : > "$MC_TRACE_LOG"
 FAKE_CURL_FAIL=1 TMPDIR=$T/tmp "$HOOK" start </dev/null; s1=$?
 check "when a download fails start exits 0" test "$s1" = 0
-check "when a download fails start logs that nothing was installed" grep -q 'v0.10.0 from innoVetHealth/keel-releases not installed' "$MC_TRACE_LOG"
+check "when a download fails start logs that nothing was installed" grep -q 'v0.1.10 from innoVetHealth/keel-releases not installed' "$MC_TRACE_LOG"
 check "when a download fails start leaves no temp folder" test -z "$(ls -A "$T/tmp")"
 check "when a download fails nothing is installed" test ! -e "$MC"
 MC_TRACE_PUBLIC_GIT=$T/no-such-repo.git "$HOOK" start </dev/null
@@ -189,25 +190,25 @@ check "when keel-releases cannot be read nothing is installed" test ! -e "$MC"
 : > "$FAKE_STATE/curl.calls"
 out=$("$HOOK" start </dev/null); s1=$?
 check "start exits 0 and prints nothing to the session" test "$s1:$out" = "0:"
-check "start installs the newest mission-control-vX.Y.Z by version order, not v0.9.0 or a malformed tag" \
-  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.10.0/mission-control-linux-amd64"
+check "start installs the newest mission-control-vX.Y.Z by version order, not v0.1.9 or a malformed tag" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.1.10/mission-control-linux-amd64"
 check "start downloads from keel-releases' release URL for that tag" \
-  grep -q 'https://github.com/innoVetHealth/keel-releases/releases/download/mission-control-v0.10.0/mission-control-linux-amd64' "$FAKE_STATE/curl.calls"
+  grep -q 'https://github.com/innoVetHealth/keel-releases/releases/download/mission-control-v0.1.10/mission-control-linux-amd64' "$FAKE_STATE/curl.calls"
 check "start lists only the innoVetHealth keel and mission-control clones, with --trace --capture" \
   test "$(grep 'project add' "$FAKE_STATE/mc.calls" | sort | tr '\n' '|')" \
   = "mission-control project add $T/checkouts/keel --trace --capture|mission-control project add $T/checkouts/mission-control --trace --capture|"
 : > "$FAKE_STATE/curl.calls"
 "$HOOK" start </dev/null
-check "start skips the download when v0.10.0 is installed" test ! -s "$FAKE_STATE/curl.calls"
-publish_public mission-control-v0.11.0 bad
+check "start skips the download when v0.1.10 is installed" test ! -s "$FAKE_STATE/curl.calls"
+publish_public mission-control-v0.1.11 bad
 "$HOOK" start </dev/null
 check "a newer binary that does not match SHA256SUMS.txt is not installed and the installed one stays" \
-  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.10.0/mission-control-linux-amd64"
-publish_public mission-control-v0.12.0 good
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.1.10/mission-control-linux-amd64"
+publish_public mission-control-v0.2.0 good
 "$HOOK" start </dev/null
 check "start downloads again when a newer good tag is out" \
-  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.12.0/mission-control-linux-amd64"
-# --- per-merge mission-control-main-<N>-<sha> releases win over v*, by N as a number ---
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.2.0/mission-control-linux-amd64"
+# --- per-merge mission-control-main-<N>-<sha> releases win over v0.0 to v0.2, by N as a number; a later v* wins over them ---
 publish_public mission-control-main-9-0123456789 good
 publish_public mission-control-main-10-abcdef0123 good
 publish_public mission-control-main-11-deadbeef0x none
@@ -215,7 +216,7 @@ publish_public mission-control-main-12 none
 publish_public mission-control-main-99-a none
 publish_public build-9999999999 none
 "$HOOK" start </dev/null
-check "start installs the per-merge release with the largest N (10 sorts above 9), not v0.12.0, a malformed main tag or one with a hex part under 7" \
+check "start installs the per-merge release with the largest N (10 sorts above 9), not v0.2.0, a malformed main tag or one with a hex part under 7" \
   cmp -s "$MC" "$FAKE_PUBLIC/mission-control-main-10-abcdef0123/mission-control-linux-amd64"
 : > "$FAKE_STATE/curl.calls"
 "$HOOK" start </dev/null
@@ -224,10 +225,18 @@ publish_public mission-control-main-13-1111111111 bad
 "$HOOK" start </dev/null
 check "a newer per-merge binary that does not match SHA256SUMS.txt is not installed and main-10 stays" \
   cmp -s "$MC" "$FAKE_PUBLIC/mission-control-main-10-abcdef0123/mission-control-linux-amd64"
-publish_public mission-control-v0.13.0 good
+publish_public mission-control-v0.2.1 good
 "$HOOK" start </dev/null
-check "a later v* milestone does not replace the newest per-merge release" \
+check "a v0.2.x release does not replace the newest per-merge release" \
   cmp -s "$MC" "$FAKE_PUBLIC/mission-control-main-10-abcdef0123/mission-control-linux-amd64"
+publish_public mission-control-v0.3.0 good
+"$HOOK" start </dev/null
+check "v0.3.0 replaces the newest per-merge release" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.3.0/mission-control-linux-amd64"
+publish_public mission-control-v0.10.0 good
+"$HOOK" start </dev/null
+check "v0.10.0 replaces v0.3.0" \
+  cmp -s "$MC" "$FAKE_PUBLIC/mission-control-v0.10.0/mission-control-linux-amd64"
 check "the hook never calls gh" test ! -e "$FAKE_STATE/gh.calls"
 check "no download names releases/latest, which is keel's build" \
   sh -c '! grep -q "releases/latest" "$1"' _ "$FAKE_STATE/curl.calls"
@@ -243,8 +252,10 @@ check "start finds the clones beside CLAUDE_PROJECT_DIR" \
 sort -u "$FAKE_STATE/projects" -o "$FAKE_STATE/projects"
 
 # --- carry pushes, replays onto a moved origin, and retries a rejected push ---
-FAKE_BATCH=a.json "$HOOK" carry </dev/null
-check "carry exits 0 after pushing" test $? -eq 0
+out=$(FAKE_BATCH=a.json "$HOOK" carry </dev/null); s1=$?
+check "carry exits 0 and prints nothing after pushing" test "$s1:$out" = "0:"
+check "carry gives mission-control its own database, which no other command opens by default" \
+  grep -qx "mission-control carry --db $HOME/.local/share/mission-control/mission-control-carry-hook.db" "$FAKE_STATE/mc.calls"
 check "carry pushes keel's batch to origin" test "$(origin_batches innoVetHealth/keel)" = "a.json "
 check "carry pushes mission-control's batch to origin" test "$(origin_batches innoVetHealth/mission-control)" = "a.json "
 check "carry pushes nothing for the non-innoVetHealth surveyor" test -z "$(origin_batches someone-else/surveyor)"
@@ -266,6 +277,16 @@ check "carry fetches, replays and pushes again when another clone pushed first" 
   test "$(origin_batches innoVetHealth/keel)" = "a.json b.json c.json d.json e.json race.json "
 check "carry's retry leaves mission-control's branch whole" \
   test "$(origin_batches innoVetHealth/mission-control)" = "a.json d.json e.json "
+# --- a failed carry tells the user, and still pushes what is there ---
+add-batch "$T/checkouts/keel" f.json
+out=$(FAKE_CARRY_FAIL=1 "$HOOK" carry </dev/null); s1=$?
+check "when mission-control carry fails the hook exits 0 and prints one systemMessage as JSON" \
+  python3 -c 'import json,sys; m=json.loads(sys.argv[2]); sys.exit(not (sys.argv[1]=="0" and list(m)==["systemMessage"] and "Trace saving failed" in m["systemMessage"]))' "$s1" "$out"
+check "when mission-control carry fails the log says so" grep -q 'mission-control carry exited 1' "$MC_TRACE_LOG"
+check "when mission-control carry fails the hook still pushes local batches" \
+  test "$(origin_batches innoVetHealth/keel)" = "a.json b.json c.json d.json e.json f.json race.json "
+out=$(MC_TRACE_LOG=$T/log FAKE_BATCH=g.json "$HOOK" carry </dev/null 2>/dev/null); s1=$?
+check "with a log it cannot write carry exits 0 and prints nothing" test "$s1:$out" = "0:"
 check "the hook logs to MC_TRACE_LOG" grep -q 'pushed' "$MC_TRACE_LOG"
 
 [ "$fails" -eq 0 ] || { echo "trace_test.sh: $fails failed; the hook's log:"; cat "$MC_TRACE_LOG" 2>/dev/null; exit 1; }
