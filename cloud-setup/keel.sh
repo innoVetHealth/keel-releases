@@ -16,8 +16,8 @@ if ! command -v pwsh >/dev/null 2>&1; then
 fi
 # Lint tools keel's gates run (README's pinned versions), on PATH for every shell. Non-fatal.
 ( export GOBIN=/usr/local/bin GOTOOLCHAIN=auto
-  go install honnef.co/go/tools/cmd/staticcheck@2026.2.1 &&
-  go install github.com/kisielk/errcheck@v1.20.0
+  go install honnef.co/go/tools/cmd/staticcheck@2026.2.2 &&
+  go install github.com/kisielk/errcheck@v1.30.0
 ) || echo "setup: lint tool install failed; keel's lint task will fail until staticcheck and errcheck are on PATH" >&2
 
 # Let sessions push surveyor's trusted-inputs branch without auto mode refusing it. Non-fatal.
